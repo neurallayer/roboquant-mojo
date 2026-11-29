@@ -1,4 +1,3 @@
-
 from std.sys import size_of
 
 
@@ -7,11 +6,14 @@ comptime SmallString4 = SmallString[DType.uint32]
 comptime SmallString8 = SmallString[DType.uint64]
 comptime SmallString16 = SmallString[DType.uint128]
 
-struct SmallString[dtype: DType = DType.uint32](ImplicitlyCopyable, Writable, Equatable, Hashable, RegisterPassable):
+
+struct SmallString[dtype: DType = DType.uint32](
+    Equatable, Hashable, ImplicitlyCopyable, TrivialRegisterPassable, Writable
+):
     """
     SmallString represents a string where the maximum length is determined by the size of the underlying data type.
     The string is stored in a single scalar value, and the maximum length is equal to the number of bytes in the data type.
-    
+
     For example, if the data type is UInt32, the maximum length of the string is 4 bytes.
     If the data type is UInt64, the maximum length is 8 bytes, and so on.
 
@@ -29,9 +31,9 @@ struct SmallString[dtype: DType = DType.uint32](ImplicitlyCopyable, Writable, Eq
     var s4 = SmallString16("Mojo 🔥")  # 16 bytes with non-ascii character
     ```
     """
- 
+
     comptime max_bytes = size_of[Scalar[Self.dtype]]()
-    
+
     var __code: Scalar[Self.dtype]
 
     @implicit
@@ -42,7 +44,7 @@ struct SmallString[dtype: DType = DType.uint32](ImplicitlyCopyable, Writable, Eq
         var raw_bytes = code.as_bytes()
         var byte_offset = 0
         self.__code = 0
-        
+
         # Deal with each Unicode code point, which may be more than one byte in UTF-8.
         for cp in code.codepoints():
             var cp_len = cp.utf8_byte_length()
@@ -53,9 +55,9 @@ struct SmallString[dtype: DType = DType.uint32](ImplicitlyCopyable, Writable, Eq
                 break
 
             for i in range(cp_len):
-                self.__code |= Scalar[Self.dtype](raw_bytes[byte_offset + i]) << Scalar[Self.dtype](
-                    (byte_offset + i) * 8
-                )
+                self.__code |= Scalar[Self.dtype](
+                    raw_bytes[byte_offset + i]
+                ) << Scalar[Self.dtype]((byte_offset + i) * 8)
 
             byte_offset += cp_len
 
@@ -79,7 +81,7 @@ struct SmallString[dtype: DType = DType.uint32](ImplicitlyCopyable, Writable, Eq
 
 
 struct SIMDString[width: Int = 4](
-    ImplicitlyCopyable, Writable, Equatable, Hashable, RegisterPassable
+    Equatable, Hashable, ImplicitlyCopyable, RegisterPassable, Writable
 ):
     """
     SmallString backed by a fixed-width SIMD[DType.uint8, width] vector.

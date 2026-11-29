@@ -1,4 +1,5 @@
 from .time import Timestamp
+from .util import SmallString4
 from std.os import abort, stat, mkdir
 from std.os.path import exists, expanduser, join
 from std.memory import ArcPointer
@@ -8,14 +9,11 @@ from std.logger import Logger
 comptime logger = Logger()
 
 
-struct Currency(ImplicitlyCopyable, Writable, Equatable, Hashable):
+struct Currency(Equatable, Hashable, Writable, TrivialRegisterPassable):
     """
-    Currency represents a specific currency used in financial transactions. 
-    Please note that only the first 4 characters are stored, which covers both 
-    traditional 3-letter currency codes (like USD, EUR, GBP) and
-    some extended codes (like USDT, USDC).
+    Currency represents a specific currency used in financial transactions.
     """
-   
+
     comptime USD = Self("USD")
     comptime EUR = Self("EUR")
     comptime GBP = Self("GBP")
@@ -23,13 +21,12 @@ struct Currency(ImplicitlyCopyable, Writable, Equatable, Hashable):
     comptime USDT = Self("USDT")
     comptime USDC = Self("USDC")
 
-
-    var __code: String
+    var __code: SmallString4
 
     @implicit
     def __init__(out self, code: String):
-        self.__code = String(code)
- 
+        self.__code = SmallString4(code)
+
     # Reconstruct and write the string representation instead of the raw integer
     def write_to(self, mut writer: Some[Writer]):
         self.__code.write_to(writer)
@@ -50,29 +47,38 @@ struct Currency(ImplicitlyCopyable, Writable, Equatable, Hashable):
         """
         return Amount(self, other)
 
-    
 
 trait CurrencyConverter(Deinitable & Movable):
-
-    def convert(self, wallet: Wallet, to_currency: Currency, time: Timestamp) raises -> Amount:
+    def convert(
+        self, wallet: Wallet, to_currency: Currency, time: Timestamp
+    ) raises -> Amount:
         """Convert a wallet to a single amount."""
 
-        # Optimization for single currency
-        if wallet.is_single_currency(to_currency):
-            return wallet[to_currency]
+        if len(wallet) == 0:
+            return Amount(to_currency, 0.0)
 
+        if len(wallet) == 1:
+            try: return Amount(to_currency, wallet.balances[to_currency]) except: pass
+  
         # Multi-currency path
         var sum = 0.0
-        for amount in wallet.amounts():
-            sum += self.convert_float(amount, to_currency, time)
+        for item in wallet.balances.items():
+            sum += self.convert_float(
+                Amount(item.key, item.value), to_currency, time
+            )
         return Amount(to_currency, sum)
 
-    def convert(self, amount: Amount, to_currency: Currency, time: Timestamp) raises -> Amount:
+    def convert(
+        self, amount: Amount, to_currency: Currency, time: Timestamp
+    ) raises -> Amount:
         """Convert an amount into another amount."""
-        return Amount(to_currency, self.convert_float(amount, to_currency, time))
+        return Amount(
+            to_currency, self.convert_float(amount, to_currency, time)
+        )
 
-
-    def convert_float(self, amount: Amount, to_currency: Currency, time: Timestamp) raises -> Float64:
+    def convert_float(
+        self, amount: Amount, to_currency: Currency, time: Timestamp
+    ) raises -> Float64:
         """Convert the monetary amount into another currency at the provided time.
         """
         ...
@@ -82,21 +88,21 @@ trait CurrencyConverter(Deinitable & Movable):
 struct NoConverter(CurrencyConverter):
     """Doesn't convert between different currencies."""
 
-    def convert_float(self, amount: Amount, to_currency: Currency, time: Timestamp) raises -> Float64:
+    def convert_float(
+        self, amount: Amount, to_currency: Currency, time: Timestamp
+    ) raises -> Float64:
         if amount.currency == to_currency:
             return amount.value
         if amount.value == 0:
             return 0.0
 
-        raise("No conversion possible")
-
+        raise ("No conversion possible")
 
 
 @fieldwise_init
-struct ExchangeRate(Copyable, TrivialRegisterPassable):
+struct ExchangeRate(TrivialRegisterPassable):
     var time: Timestamp
     var rate: Float64
-
 
 
 struct Converter(CurrencyConverter, ImplicitlyCopyable):
@@ -105,7 +111,7 @@ struct Converter(CurrencyConverter, ImplicitlyCopyable):
     based on historical exchange rates. It maintains a dictionary of exchange rates for different currencies
     and provides methods to convert amounts at specific timestamps.
 
-    It assumes all the rates can be mapped to a single currency. 
+    It assumes all the rates can be mapped to a single currency.
     """
 
     var _rates: ArcPointer[Dict[Currency, List[ExchangeRate]]]
@@ -128,27 +134,32 @@ struct Converter(CurrencyConverter, ImplicitlyCopyable):
                 hi = mid
         return lo
 
-
     def __init__(out self, *, copy: Self):
         self._rates = copy._rates.copy()
 
     def _get_rate(self, currency: Currency, time: Timestamp) raises -> Float64:
         ref rates = self._rates[][currency]
-        var idx = Self.__bisect_left(rates, time) # type: ignore
+        var idx = Self.__bisect_left(rates, time)  # type: ignore
         idx = min(idx, len(rates) - 1)
         return rates[idx].rate
 
-    def convert_float(self, amount: Amount, to_currency: Currency, time: Timestamp) raises -> Float64:
+    def convert_float(
+        self, amount: Amount, to_currency: Currency, time: Timestamp
+    ) raises -> Float64:
         """Convert the monetary amount into another currency at the provided time.
         """
         if amount.currency == to_currency:
             return amount.value
-        var value = amount.value * self._get_rate(to_currency, time) / self._get_rate(amount.currency, time)
+        var value = (
+            amount.value
+            * self._get_rate(to_currency, time)
+            / self._get_rate(amount.currency, time)
+        )
         return value
 
 
 def __download_ecb_exchange_rates() -> Bool:
-    var python_code = '''
+    var python_code = """
 import io
 import urllib.request
 import zipfile
@@ -160,9 +171,10 @@ with urllib.request.urlopen(url, timeout=10) as response:
 with zipfile.ZipFile(io.BytesIO(content)) as z:
     p = Path.home() / ".roboquant"
     z.extractall(p)
-    '''
+    """
     var success = Python().eval(code=python_code)
     return success
+
 
 def load_ecb_exchange_rates() raises -> Converter:
     var roboquant_home = expanduser("~/.roboquant")
@@ -172,41 +184,48 @@ def load_ecb_exchange_rates() raises -> Converter:
 
     var filename = join(roboquant_home, "eurofxref-hist.csv")
     var today = Timestamp.now()
-    if not exists(filename) or not today.same_day(Timestamp(stat(filename).st_birthtimespec.as_nanoseconds())):
+    if not exists(filename) or not today.same_day(
+        Timestamp(stat(filename).st_birthtimespec.as_nanoseconds())
+    ):
         if not __download_ecb_exchange_rates():
-            logger.warning("failed downloading new ECB rates, trying to process anyway.")
-        
+            logger.warning(
+                "failed downloading new ECB rates, trying to process anyway."
+            )
+
     var file = open(filename, "r")
     var lines = file.read().split("\n")
     var codes = lines[0].strip().removesuffix(",").split(",")[1:]
     var currencies = [Currency(String(code)) for code in codes]
     logger.debug(currencies)
- 
+
     var rates = [List[ExchangeRate]() for _ in currencies]
     var l = len(codes)
     for line in lines[1:]:
         var row = line.strip().split(",")
         if len(row) <= l:
-            continue 
+            continue
         var dt = row[0]
         var time = Timestamp.from_iso(String(dt))
         for idx in range(l):
-            try:         
-                var rate = Float64(row[idx + 1]) 
+            var col = row[idx + 1]
+            if col == "N/A":
+                continue
+            try:
+                var rate = Float64(col)
                 var exchange_rate = ExchangeRate(time, rate)
                 rates[idx].append(exchange_rate)
             except:
-                # expected since some rows contain N/A like text
-                pass
+                logger.warning("Could not parse rate: ", col)
 
-    var all_rates = {currencies[idx]:rates[idx].copy() for idx in range(l)}
+    var all_rates = Dict[Currency, List[ExchangeRate]](capacity=l + 1)
+    while len(rates) > 0:
+        all_rates[currencies.pop()] = rates.pop()
     all_rates[Currency.EUR] = [ExchangeRate(Timestamp.MIN, 1.0)]
     return Converter(all_rates^)
 
 
-
 @fieldwise_init
-struct Amount(ImplicitlyCopyable, Writable, Roundable, Equatable):
+struct Amount(Equatable, ImplicitlyCopyable, Roundable, Writable, TrivialRegisterPassable):
     """Holds the monetary value of a single currency."""
 
     var currency: Currency
@@ -245,12 +264,13 @@ struct Amount(ImplicitlyCopyable, Writable, Roundable, Equatable):
         return self.value >= other
 
     def __neg__(self) -> Self:
-        return Amount(self.currency, - self.value)
+        return Amount(self.currency, -self.value)
 
     def __abs__(self) -> Self:
         return Amount(self.currency, abs(self.value))
 
-struct Wallet(Copyable, Writable, Defaultable, Roundable, Sized):
+
+struct Wallet(Copyable, Defaultable, Roundable, Sized, Writable):
     """Contains values of multiple currencies at the same time.
     This is a mutable struct.
     """
@@ -266,45 +286,46 @@ struct Wallet(Copyable, Writable, Defaultable, Roundable, Sized):
     def __init__(out self, *amounts: Amount):
         self.balances = {}
         for amount in amounts:
-            var k = amount.currency
-            var v = self.balances.get(k, 0.0)
-            self.balances[k] = v + amount.value
+            self._add(amount.currency, amount.value)
 
     def __round__(self) -> Wallet:
-        var rounded = {item.key: round(item.value) for item in self.balances.items()}
-        return Self(rounded^)
+        var result = self.copy()
+        for ref v in result.balances.values():
+            v = round(v)
+        return result^
 
     def __round__(self, number: Int) -> Wallet:
-        var rounded = {item.key: round(item.value, number) for item in self.balances.items()}
-        return Self(rounded^)
-    
+        var result = self.copy()
+        for ref v in result.balances.values():
+            v = round(v, number)
+        return result^
+
+    @inline(.always)
+    def _add(mut self, currency: Currency, delta: Float64):
+        self.balances.setdefault(currency, 0.0) += delta
+
     def deposit(mut self, amount: Amount):
-        ref k = amount.currency
-        var v = self.balances.get(k, 0.0)
-        self.balances[k] = v + amount.value
+        self._add(amount.currency, amount.value)
 
     def deposit(mut self, wallet: Wallet):
         for item in wallet.balances.items():
-            var k = item.key
-            var v = self.balances.get(k, 0.0)
-            self.balances[k] = v + item.value
+            self._add(item.key, item.value)
 
     def is_single_currency(self, currency: Currency) -> Bool:
-        """Check if the wallet only contains the provided currency (or is empty)."""
-        return (len(self.balances) == 0) or ((len(self.balances) == 1) and (currency in self.balances))
+        """Check if the wallet only contains the provided currency (or is empty).
+        """
+        return (len(self.balances) == 0) or (
+            (len(self.balances) == 1) and (currency in self.balances)
+        )
 
     def withdraw(mut self, wallet: Wallet):
         """Withdraw a wallet from this wallet."""
         for item in wallet.balances.items():
-            var k = item.key
-            var v = self.balances.get(k, 0.0)
-            self.balances[k] = v - item.value
+            self._add(item.key, -item.value)
 
     def withdraw(mut self, amount: Amount):
         """Withdraw an amount from the wallet."""
-        var k = amount.currency
-        var v = self.balances.get(k, 0.0)
-        self.balances[k] = v - amount.value
+        self._add(amount.currency, -amount.value)
 
     def __sub__(self, wallet: Wallet) -> Wallet:
         var result = self.copy()
@@ -322,7 +343,7 @@ struct Wallet(Copyable, Writable, Defaultable, Roundable, Sized):
 
     def __iadd__(mut self, amount: Amount):
         self.deposit(amount)
-      
+
     def __add__(self, wallet: Wallet) -> Wallet:
         var result = self.copy()
         result.deposit(wallet)
@@ -341,26 +362,28 @@ struct Wallet(Copyable, Writable, Defaultable, Roundable, Sized):
     def __contains__(self, currency: Currency) -> Bool:
         return self.balances.__contains__(currency)
 
-    def convert_to(self, currency: Currency, time: Timestamp, converter: Some[CurrencyConverter]) raises -> Amount:
+    def convert_to(
+        self,
+        currency: Currency,
+        time: Timestamp,
+        converter: Some[CurrencyConverter],
+    ) raises -> Amount:
         return converter.convert(self, currency, time)
 
     def amounts(self) -> List[Amount]:
         return [Amount(item.key, item.value) for item in self.balances.items()]
-    
+
     def write_to(self, mut writer: Some[Writer]):
-        for item in self.amounts():
-            writer.write(item, " ") 
+        for item in self.balances.items():
+            writer.write(Amount(item.key, item.value), " ")
 
     @inline(.always)
-    def get(self, currency: Currency) -> Amount:
-        """Get the amount for a specific currency.
-        If the currency is not present, a zero amount is returned."""
-        var value = self.balances.get(currency, 0.0)
-        return Amount(currency, value) 
-
     def __getitem__(self, currency: Currency) -> Amount:
-        return self.get(currency) 
+        """
+        Get the amount for a specific currency.
+        If the currency is not present, a zero amount is returned.
+        """
+        return Amount(currency, self.balances.get(currency, 0.0))
 
     def __len__(self) -> Int:
         return len(self.balances)
-

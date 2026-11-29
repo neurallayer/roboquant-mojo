@@ -18,7 +18,7 @@ comptime logger = Logger()
 
 
 @fieldwise_init
-struct Candle(Copyable):
+struct Candle(Copyable, RegisterPassable):
     """A Candle represents the price movement of an asset over a specific period.
     It contains the open, high, low, close, and volume values for that period.
     """
@@ -63,7 +63,7 @@ struct Candle(Copyable):
 
 
 @fieldwise_init
-struct TradePrice(Copyable):
+struct TradePrice(Copyable, RegisterPassable):
     """A TradePrice represents the price and volume of a single trade."""
 
     var price: Float64
@@ -77,7 +77,7 @@ struct TradePrice(Copyable):
 
 
 @fieldwise_init
-struct Quote(Copyable):
+struct Quote(Copyable, RegisterPassable):
     """A quote represents the best bid and ask prices for an asset at a specific moment in time.
     """
 
@@ -352,7 +352,7 @@ def __parse_stooq_file(filename: String) -> List[Tuple[Timestamp, PriceItem]]:
                     year=Int(date[codepoint=0:4]),
                     month=Int(date[codepoint=4:6]),
                     day=Int(date[codepoint=6:8]),
-                    hour=21 # 9PM closing time in UTC (skipping dst)
+                    hour=21,  # 9PM closing time in UTC (skipping dst)
                 )
                 var ts = dt.timestamp()
                 result.append((ts, PriceItem(candle^)))
@@ -364,7 +364,9 @@ def __parse_stooq_file(filename: String) -> List[Tuple[Timestamp, PriceItem]]:
 
 
 def csv_feed(
-    dir_path: String, extension: String = ".csv", currency: Currency = Currency.USD
+    dir_path: String,
+    extension: String = ".csv",
+    currency: Currency = Currency.USD,
 ) raises -> HistoricFeed:
     """Parse the CSV files in a directory and return a HistoricFeed.
 
@@ -398,7 +400,9 @@ struct CSVResult(Copyable):
 
 
 def csv_feed_parallel(
-    dir_path: String, extension: String = ".csv", currency: Currency = Currency.USD
+    dir_path: String,
+    extension: String = ".csv",
+    currency: Currency = Currency.USD,
 ) raises -> HistoricFeed:
     """Parse the CSV files in parallel."""
 
@@ -421,7 +425,7 @@ def csv_feed_parallel(
             var lines = file.read().split("\n")[1:]
             for line in lines:
                 var row = line.strip().split(",")
-                if len(row) < 8:
+                if len(row) < 9:
                     continue
                 try:
                     var candle = Candle(row[4], row[5], row[6], row[7], row[8])

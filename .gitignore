@@ -1,9 +1,19 @@
-# pixi environments
-.pixi/*
-!.pixi/config.toml
-scratch/*
-*.mojoc
-lib/*.mojoc
+# Generic
+scratch/
 .idea/*
 .env
 /test_run*
+.agents/
+skills-lock.json
+.DS_Store
+
+# pixi environments
+.pixi/
+!.pixi/config.toml
+
+## Mojo specific
+*.mojoc
+
+## Agent
+agents/
+skills-lock.json

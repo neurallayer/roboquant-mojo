@@ -1,4 +1,5 @@
 from .asset import Asset
+from .common import Price
 from .feed import Event, Candle
 from .time import Timestamp
 
@@ -232,7 +233,7 @@ struct __EMACalc:
     def is_above(self) -> Bool:
         return self.ema_fast > self.ema_slow
 
-    def update(mut self, price: Float64):
+    def update(mut self, price: Price):
         self.n += 1
         self.ema_fast = self.fast * self.ema_fast + (1.0 - self.fast) * price
         self.ema_slow = self.slow * self.ema_slow + (1.0 - self.slow) * price

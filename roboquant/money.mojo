@@ -1,5 +1,6 @@
 from .time import Timestamp
 from .util import SmallString4
+from .common import Price
 from std.os import abort, stat, mkdir
 from std.os.path import exists, expanduser, join
 from std.memory import ArcPointer
@@ -229,12 +230,12 @@ struct Amount(Equatable, ImplicitlyCopyable, Roundable, Writable, TrivialRegiste
     """Holds the monetary value of a single currency."""
 
     var currency: Currency
-    var value: Float64
+    var value: Price
 
     @staticmethod
     def zero(currency: Currency) -> Self:
         """Create a zero amount for the provided currency."""
-        return Self(currency, 0.0)
+        return Self(currency, Price(0.0))
 
     def __round__(self) -> Amount:
         return Self(self.currency, round(self.value))
@@ -248,19 +249,19 @@ struct Amount(Equatable, ImplicitlyCopyable, Roundable, Writable, TrivialRegiste
     def __add__(self, other: Amount) -> Wallet:
         return Wallet(self, other)
 
-    def __mul__(self, other: Float64) -> Amount:
+    def __mul__(self, other: Price) -> Amount:
         return Amount(self.currency, self.value * other)
 
-    def __lt__(self, other: Float64) -> Bool:
+    def __lt__(self, other: Price) -> Bool:
         return self.value < other
 
-    def __lte__(self, other: Float64) -> Bool:
+    def __lte__(self, other: Price) -> Bool:
         return self.value <= other
 
-    def __gt__(self, other: Float64) -> Bool:
+    def __gt__(self, other: Price) -> Bool:
         return self.value > other
 
-    def __gte__(self, other: Float64) -> Bool:
+    def __gte__(self, other: Price) -> Bool:
         return self.value >= other
 
     def __neg__(self) -> Self:
@@ -275,12 +276,12 @@ struct Wallet(Copyable, Defaultable, Roundable, Sized, Writable):
     This is a mutable struct.
     """
 
-    var balances: Dict[Currency, Float64]
+    var balances: Dict[Currency, Price]
 
     def __init__(out self):
         self.balances = {}
 
-    def __init__(out self, var balances: Dict[Currency, Float64]):
+    def __init__(out self, var balances: Dict[Currency, Price]):
         self.balances = balances^
 
     def __init__(out self, *amounts: Amount):
@@ -301,8 +302,8 @@ struct Wallet(Copyable, Defaultable, Roundable, Sized, Writable):
         return result^
 
     @inline(.always)
-    def _add(mut self, currency: Currency, delta: Float64):
-        self.balances.setdefault(currency, 0.0) += delta
+    def _add(mut self, currency: Currency, delta: Price):
+        self.balances.setdefault(currency, Price(0.0)) += delta
 
     def deposit(mut self, amount: Amount):
         self._add(amount.currency, amount.value)
@@ -383,7 +384,7 @@ struct Wallet(Copyable, Defaultable, Roundable, Sized, Writable):
         Get the amount for a specific currency.
         If the currency is not present, a zero amount is returned.
         """
-        return Amount(currency, self.balances.get(currency, 0.0))
+        return Amount(currency, self.balances.get(currency, Price(0.0)))
 
     def __len__(self) -> Int:
         return len(self.balances)

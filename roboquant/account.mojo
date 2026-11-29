@@ -1,8 +1,10 @@
 from .money import Currency, Wallet, Amount
 from .time import Timestamp
 from .asset import Asset
-from .order import Order, Size, OrderTicket, NewOrder, TIF, Info
+from .order import Order, OrderTicket, NewOrder, TIF, Info
+from .common import Size, Price
 from std.os import abort
+
 
 @always_inline
 def sum[T:Deinitable, //, f: def(T) thin -> Amount](list: List[T]) -> Wallet:
@@ -27,7 +29,7 @@ struct Trade(Copyable, Writable):
 
     var asset: Asset
     var size: Size
-    var price: Float64
+    var price: Price
     var pnl: Amount
     var time: Timestamp
 
@@ -50,11 +52,11 @@ struct Position(Copyable, Writable):
 
     var asset: Asset
     var size: Size
-    var avg_price: Float64
-    var mkt_price: Float64
+    var avg_price: Price
+    var mkt_price: Price
     var info: Info
 
-    def __init__(out self, asset: Asset, size: Size, avg_price: Float64 = 0.0, mkt_price: Float64 = 0.0, var info: Info = Info()):
+    def __init__(out self, asset: Asset, size: Size, avg_price: Price = 0.0, mkt_price: Price = 0.0, var info: Info = Info()):
         self.asset = asset
         self.size = size
         self.avg_price = avg_price
@@ -84,7 +86,7 @@ struct Position(Copyable, Writable):
         """The unrealized Profit and Loss amount by this position."""
         return self.asset.value(self.size, self.mkt_price - self.avg_price)
 
-    def close_with_order(self, limit: Optional[Float64] = None, tif: TIF = TIF.GTC) -> Order:
+    def close_with_order(self, limit: Optional[Price] = None, tif: TIF = TIF.GTC) -> Order:
         return Order(NewOrder(self.asset, -self.size, limit ,tif, self.info.copy()))    
 
 
@@ -143,7 +145,7 @@ struct Account(Writable, Copyable):
         except:
             abort("Couldn't calculate position size")
 
-    def get_position_value(self, asset: Asset, price: Float64) -> Amount:
+    def get_position_value(self, asset: Asset, price: Price) -> Amount:
         """Return the netting position value for an asset denoted in the currency
         of the underlying asset.
 
@@ -214,7 +216,7 @@ struct Account(Writable, Copyable):
 
         writer.write("\n")
 
-    def close_orders(self, asset: Asset, limit: Optional[Float64] = None, tif: TIF = TIF.GTC) -> List[Order]:
+    def close_with_orders(self, asset: Asset, limit: Optional[Price] = None, tif: TIF = TIF.GTC) -> List[Order]:
         """Create orders to close all open positions for the provided asset.
         If a limit price is provided, the orders will be limit orders, otherwise market orders.
         

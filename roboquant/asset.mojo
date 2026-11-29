@@ -1,5 +1,5 @@
 from .money import Currency, Amount
-from .order import Size
+from .common import Size, Price
 from std.hash import Hasher
 from std.memory import ArcPointer
 from std.os import abort
@@ -28,8 +28,12 @@ struct Symbol(ImplicitlyCopyable, Writable, Equatable, Hashable):
     var value: String
 
     @implicit
-    def __init__(out self, value: String):
-        self.value = value
+    def __init__(out self, var value: String):
+        self.value = value^
+
+    def to_string(self) -> String:
+        """Return the string representation of the symbol."""
+        return self.value
 
 @fieldwise_init
 struct __AssetData:
@@ -66,7 +70,7 @@ struct Asset(ImplicitlyCopyable, Writable, KeyElement, Equatable, Hashable):
    
     @staticmethod
     def Stock(symbol: Symbol, currency: Currency) -> Asset:
-        """Create a new Stock with the provided symbol and currency."""
+        """Create a new Stock with the provided symbol and currency. The contract size is set to 1 by default."""
         var data = __AssetData(symbol, currency, AssetType.STOCK, Size.one())
         return Asset(ArcPointer(data^))
 
@@ -119,10 +123,10 @@ struct Asset(ImplicitlyCopyable, Writable, KeyElement, Equatable, Hashable):
     def __ne__(self, other: Self, /) -> Bool:
         return self.data[].symbol != other.data[].symbol
 
-    def value(self, size: Size, price: Float64) -> Amount:
+    def value(self, size: Size, price: Price) -> Amount:
         """Return the monetary amount given the size and price."""
         ref asset = self.data.ptr()[]
-        var value = Float64(asset.contract_size) * Float64(size) * price
+        var value = Price(asset.contract_size) * Price(size) * price
         return Amount(asset.currency, value)
     
     def write_to(self, mut writer: Some[Writer]):

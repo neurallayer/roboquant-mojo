@@ -122,6 +122,9 @@ struct SIMDString[width: Int = 4](
             buf.append(b)
         return String(unsafe_from_utf8=buf)
 
+    def __eq__(self, other: SIMDString[Self.width]) -> Bool:
+        return self.__bytes == other.__bytes
+
     def __eq__(self, other: StringSpan) -> Bool:
         return self.to_string() == other
 

@@ -1,6 +1,7 @@
 from .strategy import Signal
 from .account import Account
-from .order import Order, Size, NewOrder
+from .common import Price, Size
+from .order import Order, NewOrder
 from .feed import Event
 from .money import Amount, CurrencyConverter, NoConverter
 from .time import Timestamp
@@ -92,7 +93,7 @@ struct FlexTrader[T: CurrencyConverter](Trader):
 
         return orders^
 
-    def get_order_size(self, signal: Signal, price: Float64, time: Timestamp) -> Size:
+    def get_order_size(self, signal: Signal, price: Price, time: Timestamp) -> Size:
         """Calculate the order size based on the signal rating, asset price, order amount.
         Time is used when a conversion is needed between the asset currency and the order amount currency.
         """
@@ -107,7 +108,7 @@ struct FlexTrader[T: CurrencyConverter](Trader):
             return Size.zero()
 
 
-def round_number(value: Float64, base: String, rounding_mode: RoundingMode = ROUND_DOWN) -> Size:
+def round_number(value: Price, base: String, rounding_mode: RoundingMode = ROUND_DOWN) -> Size:
     """
     Flexible rounding of a float number to a multiple of the provided base.
     By default, it will round down (towards zero).

@@ -1,13 +1,11 @@
 from .asset import Asset
 from .money import Amount
 from std.os import abort
-from decimo import Decimal128
+from .common import Size, Price
 from .time import Timestamp
 from std.utils import Variant
 from std.hash import Hasher
 
-
-comptime Size = Decimal128
 
 comptime Info = Dict[String, String]
 
@@ -68,7 +66,7 @@ struct NewOrder(Copyable, Writable):
     """Additional info included in the order. Typically only used by a broker implementation.
     """
 
-    def __init__(out self, asset: Asset, size: Size, limit: Optional[Float64], tif: TIF, var info: Info = Info()):
+    def __init__(out self, asset: Asset, size: Size, limit: Optional[Price], tif: TIF, var info: Info = Info()):
         self.asset = asset
         self.size = size
         self.limit = limit
@@ -99,7 +97,7 @@ struct Order(Copyable & Writable):
         return Self(NewOrder(asset, size, None, tif))
 
     @staticmethod
-    def limit_order(asset: Asset, size: Size, limit: Float64, tif: TIF = TIF.GTC) -> Self:
+    def limit_order(asset: Asset, size: Size, limit: Price, tif: TIF = TIF.GTC) -> Self:
         """Create a new Limit Order."""
         return Self(NewOrder(asset, size, limit, tif))
 
@@ -163,7 +161,7 @@ struct OrderTicket(Equatable & Hashable & Copyable):
         """Create a cancellation order for this order."""
         return CancelOrder(self.id)
 
-    def modify(self, size: Optional[Size], limit: Optional[Float64]) -> ModifyOrder:
+    def modify(self, size: Optional[Size], limit: Optional[Price]) -> ModifyOrder:
         """Create a modify order. You can modify the size and/or limit of an existing order.
         If a parameter is not provided, the existing value will be retained.
 
@@ -177,7 +175,7 @@ struct OrderTicket(Equatable & Hashable & Copyable):
         return ModifyOrder(self.id, size, limit)
 
     
-    def is_executable(self, price: Float64) -> Bool:
+    def is_executable(self, price: Price) -> Bool:
         """Will this order execute given the provided price. A market order will
         always execute, a limit order only if the price is right.
 

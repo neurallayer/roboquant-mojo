@@ -271,7 +271,7 @@ struct HistoricFeed:
             if case .Some(price) = evt.get_price(asset):
                 tl.append(evt.time)
                 prices.append(price)
-        return TimeSeries.univariate(asset.symbol().value, tl^, prices^)
+        return TimeSeries.univariate(asset.symbol().to_string(), tl^, prices^)
 
 
 def random_walk(

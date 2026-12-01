@@ -6,7 +6,7 @@ from decimo import Decimal128
 # Prices and volumes are represented as Float.
 # For trading, this is sufficient since roboquant is not a ledger
 # and does not require the precision of Decimal128. 
-comptime Float = Float64
+comptime Float = Float32
 
 @inline(.always)
 def float_from_size(size: Size) -> Float:

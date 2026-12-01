@@ -62,7 +62,7 @@ trait CurrencyConverter(Deinitable & Movable):
             try: return Amount(to_currency, wallet.balances[to_currency]) except: pass
   
         # Multi-currency path
-        var sum = Float(0.0)
+        var sum = Float(0)
         for item in wallet.balances.items():
             sum += self.convert_float(
                 Amount(item.key, item.value), to_currency, time

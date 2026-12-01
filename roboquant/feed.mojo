@@ -63,8 +63,8 @@ struct Candle(Copyable, RegisterPassable):
 
 
 @fieldwise_init
-struct TradeFloat(Copyable, RegisterPassable):
-    """A TradeFloat represents the price and volume of a single trade."""
+struct TradePrice(Copyable, RegisterPassable):
+    """A TradePrice represents the price and volume of a single trade."""
 
     var price: Float
     var volume: Float
@@ -120,12 +120,12 @@ struct OrderBook(Copyable):
 
 
 @fieldwise_init
-struct FloatItem(Copyable):
-    """A FloatItem is a wrapper around the different types of price data that can be present in an event.
-    Currently there is support for Candle, Quote, and TradeFloat.
+struct PriceItem(Copyable):
+    """A PriceItem is a wrapper around the different types of price data that can be present in an event.
+    Currently there is support for Candle, Quote, and TradePrice.
     """
 
-    var item: Variant[Candle, Quote, TradeFloat]
+    var item: Variant[Candle, Quote, TradePrice]
 
     def get_price(self, type: String = "DEFAULT") -> Float:
         if self.item.isa[Candle]():
@@ -133,7 +133,7 @@ struct FloatItem(Copyable):
         elif self.item.isa[Quote]():
             return self.item[Quote].get_price(type)
         else:
-            return self.item[TradeFloat].get_price(type)
+            return self.item[TradePrice].get_price(type)
 
     def get_volume(self, type: String = "DEFAULT") -> Float:
         if self.item.isa[Candle]():
@@ -141,7 +141,7 @@ struct FloatItem(Copyable):
         elif self.item.isa[Quote]():
             return self.item[Quote].get_volume(type)
         else:
-            return self.item[TradeFloat].get_volume(type)
+            return self.item[TradePrice].get_volume(type)
 
     def isa[T: AnyType](self) -> Bool:
         return self.item.isa[T]()
@@ -150,7 +150,7 @@ struct FloatItem(Copyable):
 @fieldwise_init
 struct Event(Comparable, Copyable, Sized):
     var time: Timestamp
-    var items: Dict[Asset, FloatItem]
+    var items: Dict[Asset, PriceItem]
 
     def __len__(self) -> Int:
         return len(self.items)
@@ -308,18 +308,18 @@ def random_walk(
     var prices = {asset: Float(random_float64(50.0, 200.0)) for asset in assets}
 
     while True:
-        var items = Dict[Asset, FloatItem](capacity=n_assets)
+        var items = Dict[Asset, PriceItem](capacity=n_assets)
         for asset in assets:
             var price = prices[asset]
             match type:
                 case "trade":
-                    var trade = TradeFloat(price, 10_000)
-                    var _ = items.insert(asset, FloatItem(trade^))
+                    var trade = TradePrice(price, 10_000)
+                    var _ = items.insert(asset, PriceItem(trade^))
                 case _:
                     var candle = Candle(
                         price, price * 1.01, price * 0.99, price, 10_000
                     )
-                    var _ = items.insert(asset, FloatItem(candle^))
+                    var _ = items.insert(asset, PriceItem(candle^))
             prices[asset] = price * Float(randn_float64(
                 mean=1.0, standard_deviation=0.001
             ))
@@ -333,11 +333,11 @@ def random_walk(
     return HistoricFeed(events^)
 
 
-def __parse_stooq_file(filename: String) -> List[Tuple[Timestamp, FloatItem]]:
-    """Parse a Stooq CSV file and return a list of (Timestamp, FloatItem) tuples.
+def __parse_stooq_file(filename: String) -> List[Tuple[Timestamp, PriceItem]]:
+    """Parse a Stooq CSV file and return a list of (Timestamp, PriceItem) tuples.
     You can download the daily US stock files from https://stooq.com/db/h/.
     """
-    var result = List[Tuple[Timestamp, FloatItem]]()
+    var result = List[Tuple[Timestamp, PriceItem]]()
     try:
         var file = open(filename, "r")
         var lines = file.read().split("\n")[1:]
@@ -355,7 +355,7 @@ def __parse_stooq_file(filename: String) -> List[Tuple[Timestamp, FloatItem]]:
                     hour=21,  # 9PM closing time in UTC (skipping dst)
                 )
                 var ts = dt.timestamp()
-                result.append((ts, FloatItem(candle^)))
+                result.append((ts, PriceItem(candle^)))
             except e:
                 logger.warning("error while parsing line: ", String(e))
     except e:
@@ -374,7 +374,7 @@ def csv_feed(
     The extension is used to filter the files. The currency is used for the assets.
     """
 
-    var data = Dict[Timestamp, Dict[Asset, FloatItem]]()
+    var data = Dict[Timestamp, Dict[Asset, PriceItem]]()
     var all_entries = listdir(dir_path)
 
     for entry in all_entries:
@@ -396,7 +396,7 @@ def csv_feed(
 @fieldwise_init
 struct CSVResult(Copyable):
     var filename: String
-    var prices: List[Tuple[Timestamp, FloatItem]]
+    var prices: List[Tuple[Timestamp, PriceItem]]
 
 
 def csv_feed_parallel(
@@ -406,7 +406,7 @@ def csv_feed_parallel(
 ) raises -> HistoricFeed:
     """Parse the CSV files in parallel."""
 
-    var data = Dict[Timestamp, Dict[Asset, FloatItem]]()
+    var data = Dict[Timestamp, Dict[Asset, PriceItem]]()
     var file_entries = listdir(dir_path)
     var all_entries = [
         dir_path + "/" + entry
@@ -417,7 +417,7 @@ def csv_feed_parallel(
     var lock = BlockingSpinLock()
 
     def __parse(idx: Int) {all_entries, mut all_result, mut lock}:
-        var result = List[Tuple[Timestamp, FloatItem]]()
+        var result = List[Tuple[Timestamp, PriceItem]]()
         var filename = all_entries[idx]
 
         try:
@@ -436,7 +436,7 @@ def csv_feed_parallel(
                         Int(date[codepoint=6:8]),
                     )
                     var ts = dt.timestamp()
-                    result.append((ts, FloatItem(candle^)))
+                    result.append((ts, PriceItem(candle^)))
                 except e:
                     logger.warning(String(e))
         except e:

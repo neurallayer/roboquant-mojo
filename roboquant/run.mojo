@@ -8,6 +8,7 @@ from .journal import Journal
 from std.time import perf_counter
 
 
+
 struct __Timer:
     var value: Float64
 

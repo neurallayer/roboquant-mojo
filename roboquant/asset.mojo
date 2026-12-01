@@ -1,5 +1,5 @@
 from .money import Currency, Amount
-from .common import Size, Price
+from .common import Size, Float, float_from_size
 from std.hash import Hasher
 from std.memory import ArcPointer
 from std.os import abort
@@ -123,10 +123,10 @@ struct Asset(ImplicitlyCopyable, Writable, KeyElement, Equatable, Hashable):
     def __ne__(self, other: Self, /) -> Bool:
         return self.data[].symbol != other.data[].symbol
 
-    def value(self, size: Size, price: Price) -> Amount:
+    def value(self, size: Size, price: Float) -> Amount:
         """Return the monetary amount given the size and price."""
         ref asset = self.data.ptr()[]
-        var value = Price(asset.contract_size) * Price(size) * price
+        var value = float_from_size(asset.contract_size) * float_from_size(size) * price
         return Amount(asset.currency, value)
     
     def write_to(self, mut writer: Some[Writer]):

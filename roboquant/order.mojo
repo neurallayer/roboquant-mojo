@@ -1,7 +1,7 @@
 from .asset import Asset
 from .money import Amount
 from std.os import abort
-from .common import Size, Price
+from .common import Size, Float
 from .time import Timestamp
 from std.utils import Variant
 from std.hash import Hasher
@@ -54,7 +54,7 @@ struct NewOrder(Copyable, Writable):
     var size: Size
     """The size of the order."""
 
-    var limit: Optional[Float64]
+    var limit: Optional[Float]
     """Optionally a limit price for the order.
     If not set, the order is processed as a market order.
     """
@@ -66,7 +66,7 @@ struct NewOrder(Copyable, Writable):
     """Additional info included in the order. Typically only used by a broker implementation.
     """
 
-    def __init__(out self, asset: Asset, size: Size, limit: Optional[Price], tif: TIF, var info: Info = Info()):
+    def __init__(out self, asset: Asset, size: Size, limit: Optional[Float], tif: TIF, var info: Info = Info()):
         self.asset = asset
         self.size = size
         self.limit = limit
@@ -82,7 +82,7 @@ struct CancelOrder(Copyable, Writable):
 struct ModifyOrder(Copyable, Writable):
     var id: String
     var size: Optional[Size]
-    var limit: Optional[Float64]
+    var limit: Optional[Float]
 
 
 comptime OrderVariant = Variant[NewOrder, CancelOrder, ModifyOrder]
@@ -97,7 +97,7 @@ struct Order(Copyable & Writable):
         return Self(NewOrder(asset, size, None, tif))
 
     @staticmethod
-    def limit_order(asset: Asset, size: Size, limit: Price, tif: TIF = TIF.GTC) -> Self:
+    def limit_order(asset: Asset, size: Size, limit: Float, tif: TIF = TIF.GTC) -> Self:
         """Create a new Limit Order."""
         return Self(NewOrder(asset, size, limit, tif))
 
@@ -150,7 +150,7 @@ struct OrderTicket(Equatable & Hashable & Copyable):
         except:
             abort("Error calculating remaining size of the order.")
 
-    def remaining_value(self, price: Float64) -> Amount:
+    def remaining_value(self, price: Float) -> Amount:
         """Return the remaining value of the order that has not been filled yet."""
         if self.order.limit:
             return self.order.asset.value(self.remaining(), self.order.limit.value())
@@ -161,7 +161,7 @@ struct OrderTicket(Equatable & Hashable & Copyable):
         """Create a cancellation order for this order."""
         return CancelOrder(self.id)
 
-    def modify(self, size: Optional[Size], limit: Optional[Price]) -> ModifyOrder:
+    def modify(self, size: Optional[Size], limit: Optional[Float]) -> ModifyOrder:
         """Create a modify order. You can modify the size and/or limit of an existing order.
         If a parameter is not provided, the existing value will be retained.
 
@@ -175,7 +175,7 @@ struct OrderTicket(Equatable & Hashable & Copyable):
         return ModifyOrder(self.id, size, limit)
 
     
-    def is_executable(self, price: Price) -> Bool:
+    def is_executable(self, price: Float) -> Bool:
         """Will this order execute given the provided price. A market order will
         always execute, a limit order only if the price is right.
 

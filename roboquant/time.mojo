@@ -1,3 +1,4 @@
+from .common import Float
 from std.os import abort
 from std.python import Python, PythonObject
 from std.python.numpy import copy_to_numpy_array
@@ -113,9 +114,9 @@ struct TimeSeries(Copyable, Writable):
     """
 
     var timeline: Timeline
-    var data: Dict[String, List[Float64]]
+    var data: Dict[String, List[Float]]
 
-    def __init__(out self, var timeline: Timeline, var data: Dict[String, List[Float64]]):
+    def __init__(out self, var timeline: Timeline, var data: Dict[String, List[Float]]):
         var l = len(timeline)       
         for data in data.values():
             assert len(data) == l, "different len" 
@@ -124,32 +125,32 @@ struct TimeSeries(Copyable, Writable):
         self.data = data^
 
     @staticmethod
-    def univariate(name: String, var timeline: Timeline, var data: List[Float64]) -> Self:
+    def univariate(name: String, var timeline: Timeline, var data: List[Float]) -> Self:
         """
         Create a univariate TimeSeries, so only a single variable.
         Args:
             name (String): The name of the variable.
             timeline (Timeline): A list of timestamps representing the time points of the series.
-            data (List[Float64]): A list of Float64 values corresponding to each timestamp in the series.
+            data (List[Float]): A list of Float values corresponding to each timestamp in the series.
         Returns:
             TimeSeries: A univariate TimeSeries instance.
         """
-        var values_dict: Dict[String, List[Float64]] = {name: data^}
+        var values_dict: Dict[String, List[Float]] = {name: data^}
         return Self(timeline^, values_dict^)  
 
     @staticmethod
-    def univariate(name: String, data: List[Tuple[Timestamp, Float64]]) -> Self:
+    def univariate(name: String, data: List[Tuple[Timestamp, Float]]) -> Self:
         """
         Create a univariate TimeSeries, so only a single variable.
 
         Args:
             name: The name of the variable.
-            data: A list of Tuple[Timestamp, Float64] values corresponding to each timestamp in the series.
+            data: A list of Tuple[Timestamp, Float] values corresponding to each timestamp in the series.
 
         Returns:
             A univariate TimeSeries instance.
         """
-        var values_dict: Dict[String, List[Float64]] = {name: [v for (_, v) in data]}
+        var values_dict: Dict[String, List[Float]] = {name: [v for (_, v) in data]}
         return Self([t for (t, _) in data], values_dict^)  
   
 
@@ -414,9 +415,9 @@ struct Timestamp(ImplicitlyCopyable, Comparable, TrivialRegisterPassable, Equata
         return dt1.to_datetime().same_day(dt2.to_datetime())
 
 
-    def to_unix_timestamp(self) -> Float64:
+    def to_unix_timestamp(self) -> Float:
         """Convert to a unix timestamp, so the numbers of seconds as a float."""
-        return Float64(self.nanoseconds)/1_000_000_000.0 
+        return Float(self.nanoseconds)/1_000_000_000.0 
 
     @staticmethod
     def __civil_from_days(days: Int) -> Tuple[Int, Int, Int]:

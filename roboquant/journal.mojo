@@ -1,4 +1,5 @@
 from .account import Account, Trade
+from .common import Float
 from .feed import Event
 from .strategy import Signal
 from .order import Order
@@ -31,7 +32,7 @@ struct EquityTracker[T: CurrencyConverter](Journal, Writable):
     """Tracks the equity of the account over time. The values are converted to
     the base currency of the account."""
 
-    var equity: List[Float64]
+    var equity: List[Float]
     var times: List[Timestamp]
     var converter: Self.T
     
@@ -40,7 +41,7 @@ struct EquityTracker[T: CurrencyConverter](Journal, Writable):
         self.times = []
         self.converter = currency_converter^
 
-    def get_performance(self) -> Float64:
+    def get_performance(self) -> Float:
         """
         Calculate the performance equity percentage change from the
         start to the end of the run.

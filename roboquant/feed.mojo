@@ -1,6 +1,6 @@
 from .asset import Asset
 from .time import Timestamp, Timeframe, TimeSeries, UTCDateTime, Duration
-from .order import Size
+from .common import Size, Float, float_from_size, float_from_string
 from .money import Currency
 
 from std.utils import Variant, BlockingScopedLock, BlockingSpinLock
@@ -23,11 +23,11 @@ struct Candle(Copyable, RegisterPassable):
     It contains the open, high, low, close, and volume values for that period.
     """
 
-    var open: Float64
-    var high: Float64
-    var low: Float64
-    var close: Float64
-    var volume: Float64
+    var open: Float
+    var high: Float
+    var low: Float
+    var close: Float
+    var volume: Float
 
     def __init__(
         out self,
@@ -38,16 +38,16 @@ struct Candle(Copyable, RegisterPassable):
         volume: StringSpan,
     ) raises:
         """Create a Candle from string values (e.g. parsed from a CSV file)."""
-        self.open = Float64(open)
-        self.high = Float64(high)
-        self.low = Float64(low)
-        self.close = Float64(close)
-        self.volume = Float64(volume)
+        self.open = float_from_string(open)
+        self.high = float_from_string(high)
+        self.low = float_from_string(low)
+        self.close = float_from_string(close)
+        self.volume = float_from_string(volume)
 
-    def to_array(self) -> Array[Float64, 5]:
+    def to_array(self) -> Array[Float, 5]:
         return [self.open, self.high, self.low, self.close, self.volume]
 
-    def get_price(self, type: String = "DEFAULT") -> Float64:
+    def get_price(self, type: String = "DEFAULT") -> Float:
         match type:
             case "OPEN":
                 return self.open
@@ -58,22 +58,22 @@ struct Candle(Copyable, RegisterPassable):
             case _:
                 return self.close
 
-    def get_volume(self, type: String = "DEFAULT") -> Float64:
+    def get_volume(self, type: String = "DEFAULT") -> Float:
         return self.volume
 
 
 @fieldwise_init
-struct TradePrice(Copyable, RegisterPassable):
-    """A TradePrice represents the price and volume of a single trade."""
+struct TradeFloat(Copyable, RegisterPassable):
+    """A TradeFloat represents the price and volume of a single trade."""
 
-    var price: Float64
-    var volume: Float64
+    var price: Float
+    var volume: Float
 
-    def get_price(self, type: String = "DEFAULT") -> Float64:
-        return self.price
+    def get_price(self, type: String = "DEFAULT") -> Float:
+        return Float(self.price)
 
-    def get_volume(self, type: String = "DEFAULT") -> Float64:
-        return self.volume
+    def get_volume(self, type: String = "DEFAULT") -> Float:
+        return Float(self.volume)
 
 
 @fieldwise_init
@@ -81,12 +81,12 @@ struct Quote(Copyable, RegisterPassable):
     """A quote represents the best bid and ask prices for an asset at a specific moment in time.
     """
 
-    var ask_price: Float64
-    var ask_volume: Float64
-    var bid_price: Float64
-    var bid_volume: Float64
+    var ask_price: Float
+    var ask_volume: Float
+    var bid_price: Float
+    var bid_volume: Float
 
-    def get_price(self, type: String = "DEFAULT") -> Float64:
+    def get_price(self, type: String = "DEFAULT") -> Float:
         match type:
             case "ASK":
                 return self.ask_price
@@ -95,7 +95,7 @@ struct Quote(Copyable, RegisterPassable):
             case _:
                 return (self.ask_price + self.bid_price) / 2
 
-    def get_volume(self, type: String = "DEFAULT") -> Float64:
+    def get_volume(self, type: String = "DEFAULT") -> Float:
         match type:
             case "ASK":
                 return self.ask_volume
@@ -108,8 +108,8 @@ struct Quote(Copyable, RegisterPassable):
 
 
 struct OrderBookEntry(Copyable):
-    var price: Float64
-    var volume: Float64
+    var price: Float
+    var volume: Float
 
 
 @fieldwise_init
@@ -120,28 +120,28 @@ struct OrderBook(Copyable):
 
 
 @fieldwise_init
-struct PriceItem(Copyable):
-    """A PriceItem is a wrapper around the different types of price data that can be present in an event.
-    Currently there is support for Candle, Quote, and TradePrice.
+struct FloatItem(Copyable):
+    """A FloatItem is a wrapper around the different types of price data that can be present in an event.
+    Currently there is support for Candle, Quote, and TradeFloat.
     """
 
-    var item: Variant[Candle, Quote, TradePrice]
+    var item: Variant[Candle, Quote, TradeFloat]
 
-    def get_price(self, type: String = "DEFAULT") -> Float64:
+    def get_price(self, type: String = "DEFAULT") -> Float:
         if self.item.isa[Candle]():
             return self.item[Candle].get_price(type)
         elif self.item.isa[Quote]():
             return self.item[Quote].get_price(type)
         else:
-            return self.item[TradePrice].get_price(type)
+            return self.item[TradeFloat].get_price(type)
 
-    def get_volume(self, type: String = "DEFAULT") -> Float64:
+    def get_volume(self, type: String = "DEFAULT") -> Float:
         if self.item.isa[Candle]():
             return self.item[Candle].get_volume(type)
         elif self.item.isa[Quote]():
             return self.item[Quote].get_volume(type)
         else:
-            return self.item[TradePrice].get_volume(type)
+            return self.item[TradeFloat].get_volume(type)
 
     def isa[T: AnyType](self) -> Bool:
         return self.item.isa[T]()
@@ -150,14 +150,14 @@ struct PriceItem(Copyable):
 @fieldwise_init
 struct Event(Comparable, Copyable, Sized):
     var time: Timestamp
-    var items: Dict[Asset, PriceItem]
+    var items: Dict[Asset, FloatItem]
 
     def __len__(self) -> Int:
         return len(self.items)
 
     def get_price(
         self, asset: Asset, type: String = "DEFAULT"
-    ) -> Optional[Float64]:
+    ) -> Optional[Float]:
         try:
             return self.items[asset].get_price(type)
         except:
@@ -165,15 +165,15 @@ struct Event(Comparable, Copyable, Sized):
 
     def get_prices(
         self, type: String = "DEFAULT"
-    ) -> List[Tuple[Asset, Float64]]:
-        var result = List[Tuple[Asset, Float64]](capacity=len(self.items))
+    ) -> List[Tuple[Asset, Float]]:
+        var result = List[Tuple[Asset, Float]](capacity=len(self.items))
         for item in self.items.items():
             result.append((item.key, item.value.get_price(type)))
         return result^
 
     def get_volume(
         self, asset: Asset, type: String = "DEFAULT"
-    ) -> Optional[Float64]:
+    ) -> Optional[Float]:
         try:
             return self.items[asset].get_volume(type)
         except:
@@ -181,8 +181,8 @@ struct Event(Comparable, Copyable, Sized):
 
     def get_volumes(
         self, type: String = "DEFAULT"
-    ) -> List[Tuple[Asset, Float64]]:
-        var result = List[Tuple[Asset, Float64]](capacity=len(self.items))
+    ) -> List[Tuple[Asset, Float]]:
+        var result = List[Tuple[Asset, Float]](capacity=len(self.items))
         for item in self.items.items():
             result.append((item.key, item.value.get_volume(type)))
         return result^
@@ -266,7 +266,7 @@ struct HistoricFeed:
         """
         var l = len(self.events)
         var tl = List[Timestamp](capacity=l)
-        var prices = List[Float64](capacity=l)
+        var prices = List[Float](capacity=l)
         for evt in self.play():
             if case .Some(price) = evt.get_price(asset):
                 tl.append(evt.time)
@@ -305,24 +305,24 @@ def random_walk(
     var events = List[Event](capacity=capacity)
 
     # Select a different start price for each asset
-    var prices = {asset: random_float64(50.0, 200.0) for asset in assets}
+    var prices = {asset: Float(random_float64(50.0, 200.0)) for asset in assets}
 
     while True:
-        var items = Dict[Asset, PriceItem](capacity=n_assets)
+        var items = Dict[Asset, FloatItem](capacity=n_assets)
         for asset in assets:
             var price = prices[asset]
             match type:
                 case "trade":
-                    var trade = TradePrice(price, 10_000)
-                    var _ = items.insert(asset, PriceItem(trade^))
+                    var trade = TradeFloat(price, 10_000)
+                    var _ = items.insert(asset, FloatItem(trade^))
                 case _:
                     var candle = Candle(
                         price, price * 1.01, price * 0.99, price, 10_000
                     )
-                    var _ = items.insert(asset, PriceItem(candle^))
-            prices[asset] = price * randn_float64(
+                    var _ = items.insert(asset, FloatItem(candle^))
+            prices[asset] = price * Float(randn_float64(
                 mean=1.0, standard_deviation=0.001
-            )
+            ))
 
         var evt = Event(time, items^)
         events.append(evt^)
@@ -333,11 +333,11 @@ def random_walk(
     return HistoricFeed(events^)
 
 
-def __parse_stooq_file(filename: String) -> List[Tuple[Timestamp, PriceItem]]:
-    """Parse a Stooq CSV file and return a list of (Timestamp, PriceItem) tuples.
+def __parse_stooq_file(filename: String) -> List[Tuple[Timestamp, FloatItem]]:
+    """Parse a Stooq CSV file and return a list of (Timestamp, FloatItem) tuples.
     You can download the daily US stock files from https://stooq.com/db/h/.
     """
-    var result = List[Tuple[Timestamp, PriceItem]]()
+    var result = List[Tuple[Timestamp, FloatItem]]()
     try:
         var file = open(filename, "r")
         var lines = file.read().split("\n")[1:]
@@ -355,7 +355,7 @@ def __parse_stooq_file(filename: String) -> List[Tuple[Timestamp, PriceItem]]:
                     hour=21,  # 9PM closing time in UTC (skipping dst)
                 )
                 var ts = dt.timestamp()
-                result.append((ts, PriceItem(candle^)))
+                result.append((ts, FloatItem(candle^)))
             except e:
                 logger.warning("error while parsing line: ", String(e))
     except e:
@@ -374,7 +374,7 @@ def csv_feed(
     The extension is used to filter the files. The currency is used for the assets.
     """
 
-    var data = Dict[Timestamp, Dict[Asset, PriceItem]]()
+    var data = Dict[Timestamp, Dict[Asset, FloatItem]]()
     var all_entries = listdir(dir_path)
 
     for entry in all_entries:
@@ -396,7 +396,7 @@ def csv_feed(
 @fieldwise_init
 struct CSVResult(Copyable):
     var filename: String
-    var prices: List[Tuple[Timestamp, PriceItem]]
+    var prices: List[Tuple[Timestamp, FloatItem]]
 
 
 def csv_feed_parallel(
@@ -406,7 +406,7 @@ def csv_feed_parallel(
 ) raises -> HistoricFeed:
     """Parse the CSV files in parallel."""
 
-    var data = Dict[Timestamp, Dict[Asset, PriceItem]]()
+    var data = Dict[Timestamp, Dict[Asset, FloatItem]]()
     var file_entries = listdir(dir_path)
     var all_entries = [
         dir_path + "/" + entry
@@ -417,7 +417,7 @@ def csv_feed_parallel(
     var lock = BlockingSpinLock()
 
     def __parse(idx: Int) {all_entries, mut all_result, mut lock}:
-        var result = List[Tuple[Timestamp, PriceItem]]()
+        var result = List[Tuple[Timestamp, FloatItem]]()
         var filename = all_entries[idx]
 
         try:
@@ -436,7 +436,7 @@ def csv_feed_parallel(
                         Int(date[codepoint=6:8]),
                     )
                     var ts = dt.timestamp()
-                    result.append((ts, PriceItem(candle^)))
+                    result.append((ts, FloatItem(candle^)))
                 except e:
                     logger.warning(String(e))
         except e:

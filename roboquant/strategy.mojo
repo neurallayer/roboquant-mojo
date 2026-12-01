@@ -1,5 +1,5 @@
 from .asset import Asset
-from .common import Price
+from .common import Float
 from .feed import Event, Candle
 from .time import Timestamp
 
@@ -22,13 +22,13 @@ struct Signal(Copyable, Writable):
     """
 
     var asset: Asset
-    var rating: Float64
+    var rating: Float
     var type: SignalType
 
     def __init__(
         out self,
         var asset: Asset,
-        rating: Float64,
+        rating: Float,
         type: SignalType = SignalType.ENTRY_EXIT,
     ):
         self.asset = asset
@@ -86,7 +86,7 @@ trait Strategy:
 
 
 def create_signals[
-    rate_fn: def (Asset, Float64) thin -> Optional[Float64]
+    rate_fn: def (Asset, Float) thin -> Optional[Float]
 ](event: Event, price_type: String = "DEFAULT") -> List[Signal]:
     var signals: List[Signal] = []
     for item in event.items.items():
@@ -125,8 +125,8 @@ trait PricingStrategy(Strategy):
 
         return signals^
 
-    def create_rating(mut self, asset: Asset, price: Float64) -> Float64:
-        """Create a rating for the given asset and price. The rating is a Float64 value where
+    def create_rating(mut self, asset: Asset, price: Float) -> Float:
+        """Create a rating for the given asset and price. The rating is a Float value where
         a positive value indicates a buy signal, a negative value indicates a sell signal, and zero
         indicates no signal. The rating can be used to determine the strength of the signal, but
         is typically normalized to a value between -1 and 1."""
@@ -148,8 +148,8 @@ trait CandleStrategy(Strategy):
 
         return signals^
 
-    def create_rating(mut self, asset: Asset, candle: Candle) -> Float64:
-        """Create rating for the given asset and bars. The rating is a Float64 value where
+    def create_rating(mut self, asset: Asset, candle: Candle) -> Float:
+        """Create rating for the given asset and bars. The rating is a Float value where
         a positive value indicates a buy signal, a negative value indicates a sell signal, and zero
         indicates no signal. The rating can be used to determine the strength of the signal, but
         is typically normalized to a value between -1 and 1."""
@@ -163,15 +163,15 @@ struct EMACrossOver(PricingStrategy):
 
     var history: Dict[Asset, __EMACalc]
     var min_n: Int
-    var fast: Float64
-    var slow: Float64
+    var fast: Float
+    var slow: Float
     var price_type: String
 
     def __init__(
         out self,
         fast_period: Int = 13,
         slow_period: Int = 26,
-        smoothing: Float64 = 2.0,
+        smoothing: Float = 2.0,
         min_n: Optional[Int] = None,
         price_type: String = "DEFAULT",
     ):
@@ -187,15 +187,15 @@ struct EMACrossOver(PricingStrategy):
         """
 
         self.history = {}
-        self.fast = 1.0 - (smoothing / Float64(fast_period + 1))
-        self.slow = 1.0 - (smoothing / Float64(slow_period + 1))
+        self.fast = 1.0 - (smoothing / Float(fast_period + 1))
+        self.slow = 1.0 - (smoothing / Float(slow_period + 1))
         self.min_n = slow_period if not min_n else min_n.value()
         self.price_type = price_type
 
     def get_price_type(self) -> String:
         return self.price_type
 
-    def create_rating(mut self, asset: Asset, price: Float64) -> Float64:
+    def create_rating(mut self, asset: Asset, price: Float) -> Float:
         try:
             ref calc = self.history[asset]
             var old = calc.is_above()
@@ -218,12 +218,12 @@ struct EMACrossOver(PricingStrategy):
 
 struct __EMACalc:
     var n: Int
-    var fast: Float64
-    var slow: Float64
-    var ema_fast: Float64
-    var ema_slow: Float64
+    var fast: Float
+    var slow: Float
+    var ema_fast: Float
+    var ema_slow: Float
 
-    def __init__(out self, fast: Float64, slow: Float64, price: Float64):
+    def __init__(out self, fast: Float, slow: Float, price: Float):
         self.n = 0
         self.fast = fast
         self.slow = slow
@@ -233,7 +233,7 @@ struct __EMACalc:
     def is_above(self) -> Bool:
         return self.ema_fast > self.ema_slow
 
-    def update(mut self, price: Price):
+    def update(mut self, price: Float):
         self.n += 1
         self.ema_fast = self.fast * self.ema_fast + (1.0 - self.fast) * price
         self.ema_slow = self.slow * self.ema_slow + (1.0 - self.slow) * price

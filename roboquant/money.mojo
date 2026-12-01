@@ -1,6 +1,6 @@
 from .time import Timestamp
 from .util import SmallString4
-from .common import Price
+from .common import Float, float_from_string
 from std.os import abort, stat, mkdir
 from std.os.path import exists, expanduser, join
 from std.memory import ArcPointer
@@ -32,7 +32,7 @@ struct Currency(Equatable, Hashable, Writable, TrivialRegisterPassable):
     def write_to(self, mut writer: Some[Writer]):
         self.__code.write_to(writer)
 
-    def __rmatmul__(self, other: Float64) -> Amount:
+    def __rmatmul__(self, other: Float) -> Amount:
         """Allow the use of the @ operator to create an Amount with the specified currency and value.
 
         Args:
@@ -62,7 +62,7 @@ trait CurrencyConverter(Deinitable & Movable):
             try: return Amount(to_currency, wallet.balances[to_currency]) except: pass
   
         # Multi-currency path
-        var sum = 0.0
+        var sum = Float(0.0)
         for item in wallet.balances.items():
             sum += self.convert_float(
                 Amount(item.key, item.value), to_currency, time
@@ -79,7 +79,7 @@ trait CurrencyConverter(Deinitable & Movable):
 
     def convert_float(
         self, amount: Amount, to_currency: Currency, time: Timestamp
-    ) raises -> Float64:
+    ) raises -> Float:
         """Convert the monetary amount into another currency at the provided time.
         """
         ...
@@ -91,7 +91,7 @@ struct NoConverter(CurrencyConverter):
 
     def convert_float(
         self, amount: Amount, to_currency: Currency, time: Timestamp
-    ) raises -> Float64:
+    ) raises -> Float:
         if amount.currency == to_currency:
             return amount.value
         if amount.value == 0:
@@ -103,7 +103,7 @@ struct NoConverter(CurrencyConverter):
 @fieldwise_init
 struct ExchangeRate(TrivialRegisterPassable):
     var time: Timestamp
-    var rate: Float64
+    var rate: Float
 
 
 struct Converter(CurrencyConverter, ImplicitlyCopyable):
@@ -138,7 +138,7 @@ struct Converter(CurrencyConverter, ImplicitlyCopyable):
     def __init__(out self, *, copy: Self):
         self._rates = copy._rates.copy()
 
-    def _get_rate(self, currency: Currency, time: Timestamp) raises -> Float64:
+    def _get_rate(self, currency: Currency, time: Timestamp) raises -> Float:
         ref rates = self._rates[][currency]
         var idx = Self.__bisect_left(rates, time)  # type: ignore
         idx = min(idx, len(rates) - 1)
@@ -146,7 +146,7 @@ struct Converter(CurrencyConverter, ImplicitlyCopyable):
 
     def convert_float(
         self, amount: Amount, to_currency: Currency, time: Timestamp
-    ) raises -> Float64:
+    ) raises -> Float:
         """Convert the monetary amount into another currency at the provided time.
         """
         if amount.currency == to_currency:
@@ -212,7 +212,7 @@ def load_ecb_exchange_rates() raises -> Converter:
             if col == "N/A":
                 continue
             try:
-                var rate = Float64(col)
+                var rate = float_from_string(col)
                 var exchange_rate = ExchangeRate(time, rate)
                 rates[idx].append(exchange_rate)
             except:
@@ -230,12 +230,12 @@ struct Amount(Equatable, ImplicitlyCopyable, Roundable, Writable, TrivialRegiste
     """Holds the monetary value of a single currency."""
 
     var currency: Currency
-    var value: Price
+    var value: Float
 
     @staticmethod
     def zero(currency: Currency) -> Self:
         """Create a zero amount for the provided currency."""
-        return Self(currency, Price(0.0))
+        return Self(currency, Float(0.0))
 
     def __round__(self) -> Amount:
         return Self(self.currency, round(self.value))
@@ -249,19 +249,19 @@ struct Amount(Equatable, ImplicitlyCopyable, Roundable, Writable, TrivialRegiste
     def __add__(self, other: Amount) -> Wallet:
         return Wallet(self, other)
 
-    def __mul__(self, other: Price) -> Amount:
+    def __mul__(self, other: Float) -> Amount:
         return Amount(self.currency, self.value * other)
 
-    def __lt__(self, other: Price) -> Bool:
+    def __lt__(self, other: Float) -> Bool:
         return self.value < other
 
-    def __lte__(self, other: Price) -> Bool:
+    def __lte__(self, other: Float) -> Bool:
         return self.value <= other
 
-    def __gt__(self, other: Price) -> Bool:
+    def __gt__(self, other: Float) -> Bool:
         return self.value > other
 
-    def __gte__(self, other: Price) -> Bool:
+    def __gte__(self, other: Float) -> Bool:
         return self.value >= other
 
     def __neg__(self) -> Self:
@@ -276,12 +276,12 @@ struct Wallet(Copyable, Defaultable, Roundable, Sized, Writable):
     This is a mutable struct.
     """
 
-    var balances: Dict[Currency, Price]
+    var balances: Dict[Currency, Float]
 
     def __init__(out self):
         self.balances = {}
 
-    def __init__(out self, var balances: Dict[Currency, Price]):
+    def __init__(out self, var balances: Dict[Currency, Float]):
         self.balances = balances^
 
     def __init__(out self, *amounts: Amount):
@@ -302,8 +302,8 @@ struct Wallet(Copyable, Defaultable, Roundable, Sized, Writable):
         return result^
 
     @inline(.always)
-    def _add(mut self, currency: Currency, delta: Price):
-        self.balances.setdefault(currency, Price(0.0)) += delta
+    def _add(mut self, currency: Currency, delta: Float):
+        self.balances.setdefault(currency, Float(0.0)) += delta
 
     def deposit(mut self, amount: Amount):
         self._add(amount.currency, amount.value)
@@ -384,7 +384,7 @@ struct Wallet(Copyable, Defaultable, Roundable, Sized, Writable):
         Get the amount for a specific currency.
         If the currency is not present, a zero amount is returned.
         """
-        return Amount(currency, self.balances.get(currency, Price(0.0)))
+        return Amount(currency, self.balances.get(currency, Float(0.0)))
 
     def __len__(self) -> Int:
         return len(self.balances)

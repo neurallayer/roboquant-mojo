@@ -7,6 +7,7 @@ from .order import (
     CancelOrder,
     ModifyOrder,
 )
+from .common import Float, float_from_size
 from .account import Account, Position, Trade
 from .money import (
     Wallet,
@@ -51,14 +52,14 @@ struct SimBroker[T: CurrencyConverter](Broker):
     var base_currency: Currency
     var order_id: Int
     var tz_offset_seconds: Int
-    var fee_pct: Float64
+    var fee_pct: Float
     var converter: Self.T
 
     def __init__(
         out self,
         deposit: Amount = Amount(Currency.USD, 100_000),
         tz_offset_seconds: Int = 0,
-        fee_pct: Float64 = 0.0,
+        fee_pct: Float = 0.0,
         var currency_converter: Self.T = NoConverter(),
     ):
         self.orders = []
@@ -88,7 +89,7 @@ struct SimBroker[T: CurrencyConverter](Broker):
                     logger.warning("Couldn't find modify order")
 
     def __modify_order(
-        mut self, id: String, size: Optional[Size], limit: Optional[Float64]
+        mut self, id: String, size: Optional[Size], limit: Optional[Float]
     ) -> Bool:
         for i in range(len(self.orders)):
             if self.orders[i].id == id:
@@ -123,7 +124,7 @@ struct SimBroker[T: CurrencyConverter](Broker):
             pass
 
     def __update_position(
-        mut self, asset: Asset, fill: Size, price: Float64
+        mut self, asset: Asset, fill: Size, price: Float
     ) raises -> Amount:
         """update position based on a fill and return the realized pnl"""
         if fill.is_zero():
@@ -132,14 +133,14 @@ struct SimBroker[T: CurrencyConverter](Broker):
         var pos = self.positions.get(asset, Position.zero(asset))
 
         var new_size = pos.size + fill
-        var avg_price: Float64
+        var avg_price: Float
         var pnl: Amount
 
         # position increase
         if (pos.size >= 0 and fill > 0) or (pos.size <= 0 and fill < 0):
             avg_price = (
-                pos.avg_price * Float64(pos.size) + price * Float64(fill)
-            ) / Float64(new_size)
+                pos.avg_price * float_from_size(pos.size) + price * float_from_size(fill)
+            ) / float_from_size(new_size)
             pnl = Amount(asset.currency(), 0)
 
         # position decrease

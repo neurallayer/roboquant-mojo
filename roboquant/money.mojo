@@ -270,6 +270,15 @@ struct Amount(Equatable, ImplicitlyCopyable, Roundable, Writable, TrivialRegiste
     def __abs__(self) -> Self:
         return Amount(self.currency, abs(self.value))
 
+    def convert_to(
+        self,
+        currency: Currency,
+        time: Timestamp,
+        converter: Some[CurrencyConverter],
+    ) raises -> Amount:
+        """Convert this amount into another amount."""
+        return converter.convert(self, currency, time)
+
 
 struct Wallet(Copyable, Defaultable, Roundable, Sized, Writable):
     """Contains values of multiple currencies at the same time.

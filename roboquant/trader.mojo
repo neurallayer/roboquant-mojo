@@ -99,16 +99,16 @@ struct FlexTrader[T: CurrencyConverter](Trader):
         """
         try:
             var one_contract_value = signal.asset.value(Size.one(), price)
-            one_contract_value = self.converter.convert(one_contract_value, self.order_amount.currency, time)
+            one_contract_value = one_contract_value.convert_to(self.order_amount.currency, time, self.converter)
             var size = Float(signal.rating) * self.order_amount.value / one_contract_value.value
             return round_number(size, self.step_size)
         except e:
             # typically we get here if conversion failed.
-            logger.warning(String(e))
+            logger.warning(t"price={price} signal={signal}", String(e))
             return Size.zero()
 
 
-def round_number(value: Float, base: String, rounding_mode: RoundingMode = ROUND_DOWN) -> Size:
+def round_number(value: Float, base: String, rounding_mode: RoundingMode = ROUND_DOWN) raises -> Size:
     """
     Flexible rounding of a float number to a multiple of the provided base.
     By default, it will round down (towards zero).
@@ -121,9 +121,7 @@ def round_number(value: Float, base: String, rounding_mode: RoundingMode = ROUND
     round_number(3.1899, "0.05") # 3.15
     ```
     """
-    try:
-        var v = Size.from_float_scalar(value)
-        var b = Size(base)
-        return b * (v / b).quantize(1, rounding_mode=rounding_mode)
-    except e:
-        abort(String(e))
+    var v = Size.from_float_scalar(value)
+    var b = Size(base)
+    return b * (v / b).quantize(1, rounding_mode=rounding_mode)
+

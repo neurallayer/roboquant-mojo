@@ -20,7 +20,9 @@ def float_from_string(value: StringSpan) raises -> Float:
     return Float(atof(value))
 
  
-# Sizes are represented as Decimal128 to allow for fractional sizes, especially for assets like crypto.
-# This allows for precise calculations and avoids issues with floating-point arithmetic.
+# Sizes are represented as Decimal128 to allow for fractional sizes,
+# especially for assets like crypto.
+# This allows for precise calculations and avoids issues with
+# floating-point arithmetic.
 comptime Size = Decimal128
 

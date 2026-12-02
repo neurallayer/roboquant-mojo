@@ -83,7 +83,7 @@ struct Asset(ImplicitlyCopyable, Writable, KeyElement, Equatable, Hashable):
     @staticmethod
     def Crypto(symbol: Symbol, currency: Currency, contract_size: Size = Size.one()) -> Asset:
         """Create a new Crypto with the provided symbol and currency."""
-        var data = __AssetData(symbol, currency, AssetType.FOREX, contract_size)
+        var data = __AssetData(symbol, currency, AssetType.CRYPTO, contract_size)
         return Asset(ArcPointer(data^))
 
     @staticmethod

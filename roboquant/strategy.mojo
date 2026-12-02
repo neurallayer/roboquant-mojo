@@ -206,7 +206,7 @@ struct EMACrossOver(PricingStrategy):
             if calc.n >= self.min_n:
                 var new = calc.is_above()
                 if old != new:
-                    return self.SELL if new else self.BUY
+                    return self.BUY if new else self.SELL
 
         except:
             self.history[asset] = __EMACalc(

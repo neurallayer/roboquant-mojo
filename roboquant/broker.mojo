@@ -148,7 +148,12 @@ struct SimBroker[T: CurrencyConverter](Broker):
             pos.size <= 0 and new_size < 0
         ):
             avg_price = pos.avg_price
-            pnl = asset.value(fill, price - pos.avg_price)
+            # Realized pnl on closing part of a position is `-fill * (price - avg)`:
+            # `fill` (the change applied to `pos.size`) has the OPPOSITE sign to
+            # `pos.size` on a reduction, so it must be negated. Using `+fill` here
+            # inverted the sign for partial closes (full closes/switches go to the
+            # `else` branch below and already use `pos.size`).
+            pnl = asset.value(-fill, price - pos.avg_price)
 
         # close or switch position side
         else:
@@ -157,7 +162,7 @@ struct SimBroker[T: CurrencyConverter](Broker):
 
         if new_size:
             self.positions[asset] = Position(
-                asset, new_size, avg_price, pos.mkt_price
+                asset, new_size, avg_price, price
             )
         else:
             self.__close_position(pos)
@@ -183,14 +188,23 @@ struct SimBroker[T: CurrencyConverter](Broker):
             ref order = ticket.order
             if case .Some(price) = event.get_price(order.asset):
                 if ticket.is_executable(price):
+                    # SimBroker fills the entire remaining size (all-or-nothing).
+                    # `executed` (== `ticket.remaining()`) is the change applied to
+                    # the position AND recorded on the `Trade` AND used for cash
+                    # AND added to `ticket.fill`. (`order.size` happens to equal
+                    # `executed` here only because `ticket.fill` starts at 0.)
+                    var executed = ticket.remaining()
                     var pnl = self.__update_position(
-                        order.asset.copy(), ticket.remaining(), price
+                        order.asset.copy(), executed, price
                     )
                     var trade = Trade(
-                        order.asset, order.size, price, pnl, event.time
+                        order.asset, executed, price, pnl, event.time
                     )
                     self.cash.withdraw(trade.value())
                     trades.append(trade^)
+                    # 1.17: actually record the fill so `remaining()` reflects it.
+                    ticket.fill += executed
+                    # ticket is now fully filled -> drop it (not re-queued)
                     continue
 
             orders.append(ticket.copy())

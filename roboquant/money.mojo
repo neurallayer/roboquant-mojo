@@ -178,6 +178,12 @@ with zipfile.ZipFile(io.BytesIO(content)) as z:
 
 
 def load_ecb_exchange_rates() raises -> Converter:
+    """Load the ECB exchange rates from the local file system or download them if not present.
+
+    Returns:
+        A Converter instance containing the loaded exchange rates.
+    """
+
     var roboquant_home = expanduser("~/.roboquant")
     if not exists(roboquant_home):
         logger.info("Creating roboquant home at ~/.roboquant")
@@ -226,7 +232,7 @@ def load_ecb_exchange_rates() raises -> Converter:
 
 
 @fieldwise_init
-struct Amount(Equatable, ImplicitlyCopyable, Roundable, Writable, TrivialRegisterPassable):
+struct Amount(Equatable, ImplicitlyCopyable, Roundable, Writable, TrivialRegisterPassable, Boolable):
     """Holds the monetary value of a single currency."""
 
     var currency: Currency
@@ -236,6 +242,9 @@ struct Amount(Equatable, ImplicitlyCopyable, Roundable, Writable, TrivialRegiste
     def zero(currency: Currency) -> Self:
         """Create a zero amount for the provided currency."""
         return Self(currency, Float(0.0))
+
+    def __bool__(self) -> Bool:
+        return self.value != 0.0
 
     def __round__(self) -> Amount:
         return Self(self.currency, round(self.value))
@@ -280,7 +289,7 @@ struct Amount(Equatable, ImplicitlyCopyable, Roundable, Writable, TrivialRegiste
         return converter.convert(self, currency, time)
 
 
-struct Wallet(Copyable, Defaultable, Roundable, Sized, Writable):
+struct Wallet(Copyable, Defaultable, Sized, Writable):
     """Contains values of multiple currencies at the same time.
     This is a mutable struct.
     """
@@ -290,29 +299,22 @@ struct Wallet(Copyable, Defaultable, Roundable, Sized, Writable):
     def __init__(out self):
         self.balances = {}
 
-    def __init__(out self, var balances: Dict[Currency, Float]):
-        self.balances = balances^
-
     def __init__(out self, *amounts: Amount):
         self.balances = {}
         for amount in amounts:
             self._add(amount.currency, amount.value)
 
-    def __round__(self) -> Wallet:
-        var result = self.copy()
-        for ref v in result.balances.values():
-            v = round(v)
-        return result^
-
-    def __round__(self, number: Int) -> Wallet:
-        var result = self.copy()
-        for ref v in result.balances.values():
-            v = round(v, number)
-        return result^
-
     @inline(.always)
     def _add(mut self, currency: Currency, delta: Float):
-        self.balances.setdefault(currency, Float(0.0)) += delta
+        """Add a delta to the balance of a specific currency in the wallet.
+        If the currency is not present in the wallet, it will be added with the delta value.
+        If the resulting balance for the currency becomes zero, it will be removed from the wallet.
+        """
+        ref value = self.balances.setdefault(currency, Float(0.0))
+        value += delta
+        if value == 0.0:
+            _ = self.balances.pop(currency, 0.0)
+
 
     def deposit(mut self, amount: Amount):
         self._add(amount.currency, amount.value)

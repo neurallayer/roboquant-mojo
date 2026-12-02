@@ -52,8 +52,7 @@ struct EquityTracker[T: CurrencyConverter](Journal, Writable):
         
     def track(mut self, account: Account, event: Event, signals: List[Signal], orders: List[Order]) -> None:
         try:
-            var w = account.equity()
-            var amt = self.converter.convert(w, account.base_currency(), event.time)
+            var amt = account.equity().convert_to(account.base_currency(), event.time, self.converter)
             self.equity.append(amt.value)
             self.times.append(event.time)
         except e:

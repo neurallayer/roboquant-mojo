@@ -50,34 +50,11 @@ struct Currency(Equatable, Hashable, Writable, TrivialRegisterPassable):
 
 
 trait CurrencyConverter(Deinitable & Movable):
-    def convert(
-        self, wallet: Wallet, to_currency: Currency, time: Timestamp
-    ) raises -> Amount:
-        """Convert a wallet to a single amount."""
-
-        if len(wallet) == 0:
-            return Amount(to_currency, 0.0)
-
-        if len(wallet) == 1:
-            try: return Amount(to_currency, wallet.balances[to_currency]) except: pass
-  
-        # Multi-currency path
-        var sum = Float(0)
-        for item in wallet.balances.items():
-            sum += self.convert_float(
-                Amount(item.key, item.value), to_currency, time
-            )
-        return Amount(to_currency, sum)
+    """A CurrencyConverter is responsible for converting monetary amounts between different currencies
+    based on historical exchange rates.
+    """
 
     def convert(
-        self, amount: Amount, to_currency: Currency, time: Timestamp
-    ) raises -> Amount:
-        """Convert an amount into another amount."""
-        return Amount(
-            to_currency, self.convert_float(amount, to_currency, time)
-        )
-
-    def convert_float(
         self, amount: Amount, to_currency: Currency, time: Timestamp
     ) raises -> Float:
         """Convert the monetary amount into another currency at the provided time.
@@ -89,7 +66,7 @@ trait CurrencyConverter(Deinitable & Movable):
 struct NoConverter(CurrencyConverter):
     """Doesn't convert between different currencies."""
 
-    def convert_float(
+    def convert(
         self, amount: Amount, to_currency: Currency, time: Timestamp
     ) raises -> Float:
         if amount.currency == to_currency:
@@ -144,7 +121,7 @@ struct Converter(CurrencyConverter, ImplicitlyCopyable):
         idx = min(idx, len(rates) - 1)
         return rates[idx].rate
 
-    def convert_float(
+    def convert(
         self, amount: Amount, to_currency: Currency, time: Timestamp
     ) raises -> Float:
         """Convert the monetary amount into another currency at the provided time.
@@ -286,7 +263,11 @@ struct Amount(Equatable, ImplicitlyCopyable, Roundable, Writable, TrivialRegiste
         converter: Some[CurrencyConverter],
     ) raises -> Amount:
         """Convert this amount into another amount."""
-        return converter.convert(self, currency, time)
+        if self.currency == currency:
+            return self.copy()
+        if self.value == 0:
+            return Amount(currency, 0.0)
+        return Amount(currency, converter.convert(self, currency, time))
 
 
 struct Wallet(Copyable, Defaultable, Sized, Writable):
@@ -380,7 +361,22 @@ struct Wallet(Copyable, Defaultable, Sized, Writable):
         time: Timestamp,
         converter: Some[CurrencyConverter],
     ) raises -> Amount:
-        return converter.convert(self, currency, time)
+        """Convert this wallet into a single amount of the provided currency."""
+
+        if len(self) == 0:
+            return Amount(currency, 0.0)
+
+        if len(self) == 1:
+            try: return Amount(currency, self.balances[currency]) except: pass
+  
+        # Multi-currency path
+        var sum = Float(0)
+        for item in self.balances.items():
+            sum += converter.convert(
+                Amount(item.key, item.value), currency, time
+            )
+        return Amount(currency, sum)
+
 
     def amounts(self) -> List[Amount]:
         return [Amount(item.key, item.value) for item in self.balances.items()]

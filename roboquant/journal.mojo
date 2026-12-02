@@ -5,7 +5,7 @@ from .strategy import Signal
 from .order import Order
 from .money import Wallet, CurrencyConverter, NoConverter
 from std.time import perf_counter
-from .time import Timestamp, TimeSeries
+from .time import Timestamp, TimeSeries, Duration, Timeframe
 from std.logger import Logger
 
 comptime logger = Logger()
@@ -40,6 +40,34 @@ struct EquityTracker[T: CurrencyConverter](Journal, Writable):
         self.equity = []
         self.times = []
         self.converter = currency_converter^
+
+    def print_performance(self, duration: Duration = Duration(days=365)) -> None:
+        """Print the equity performance of the loggen equity over the specified duration.
+        
+        Args:
+            duration: The duration over which to calculate the performance. Default is 365 days.
+        """
+        var tfs = self.get_timeframe().split(duration)
+        for tf in tfs:
+            var start_equity = Float(0.0)
+            var end_equity = Float(0.0)
+            var found = False
+            for idx, time in enumerate(self.times):
+                if time in tf:
+                    if not found:
+                        start_equity = self.equity[idx]
+                        found = True
+                    end_equity = self.equity[idx]
+            if not found:
+                continue
+            var perf = (end_equity / start_equity) - 1.0 if start_equity != 0.0 else 0.0
+            print(tf, "=>", perf)
+
+    def get_timeframe(self) -> Timeframe:
+        """Return the timeframe of the tracked equity."""
+        if len(self.times) < 2:
+            return Timeframe.empty()
+        return Timeframe(self.times[0], self.times[len(self.times) - 1], inclusive=True)
 
     def get_performance(self) -> Float:
         """

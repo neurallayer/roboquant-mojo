@@ -86,10 +86,8 @@ from roboquant.time import Duration
 from roboquant.run import run
 
 def main() raises:
-    # 1-hour bars over one year for 8 synthetic tickers
-    var feed = random_walk(
-        start="2025-01-01", end="2026-01-01", step=Duration(hours=1), n_assets=8
-    )
+    # Create a random-walk feed with daily bars from 2020-01-01 to 2026-01-01
+    var feed = random_walk(start="2020-01-01", end="2026-01-01")
 
     var strategy = EMACrossOver()   # strategy
     var trader = FlexTrader()       # trader

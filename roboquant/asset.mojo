@@ -70,7 +70,8 @@ struct Asset(ImplicitlyCopyable, Writable, KeyElement, Equatable, Hashable):
    
     @staticmethod
     def Stock(symbol: Symbol, currency: Currency) -> Asset:
-        """Create a new Stock with the provided symbol and currency. The contract size is set to 1 by default."""
+        """Create a new Stock with the provided symbol and currency.
+        The contract size is set to 1 by default."""
         var data = __AssetData(symbol, currency, AssetType.STOCK, Size.one())
         return Asset(ArcPointer(data^))
 

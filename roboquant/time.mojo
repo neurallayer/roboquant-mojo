@@ -29,6 +29,19 @@ struct Timeframe(ImplicitlyCopyable, Writable, TrivialRegisterPassable):
     var inclusive: Bool
 
     def __init__(out self, start: String, end: String, inclusive: Bool = False) raises:
+        """Create a Timeframe from two ISO format strings. The start and end strings
+        are converted to Timestamps. The inclusive flag indicates whether the end timestamp is inclusive. 
+        The start time is always inclusive.
+        
+        Args:
+            start: The starting timestamp of the interval in ISO format.
+            end: The ending timestamp of the interval in ISO format.
+            inclusive: A flag indicating whether the end timestamp is inclusive. The start time
+                is always inclusive.
+
+        Raises:
+            An error if the provided start or end strings cannot be converted to Timestamps.
+        """
         self.start = Timestamp.from_iso(start)
         self.end = Timestamp.from_iso(end)
         assert self.end >= self.start
@@ -41,9 +54,11 @@ struct Timeframe(ImplicitlyCopyable, Writable, TrivialRegisterPassable):
 
     @staticmethod
     def empty() -> Self:
+        """Return an empty Timeframe, so start and end are the same."""
         return Timeframe(Timestamp.MIN, Timestamp.MIN, False)
 
     def duration(self) -> Duration:
+        """Return the duration of the Timeframe as a Duration object."""
         return self.end - self.start
 
     def split(self, duration: Duration) -> List[Timeframe]:

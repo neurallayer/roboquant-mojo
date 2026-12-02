@@ -8,9 +8,14 @@ def test_timestamp() raises:
     assert_equal(ts1, ts2)
     
 def test_timeframe() raises:
-    var tf = Timeframe("2000", "2002")
+    var tf = Timeframe("2000", "2010")
     var ts1: Timestamp = Timestamp("2001-01-01")
     assert_true(ts1 in tf)
+
+    var tfs = tf.split(Duration(days=366))
+    assert_equal(len(tfs), 10)
+    assert_equal(tfs[0].start, Timestamp("2000"))
+    assert_equal(tfs[len(tfs) - 1].end, Timestamp("2010"))
 
 def test_duration() raises:
     var d = Duration(days=10, hours=2)

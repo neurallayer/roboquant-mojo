@@ -1,4 +1,4 @@
-from std.testing import assert_equal, assert_true, assert_not_equal, assert_almost_equal, TestSuite
+from std.testing import assert_equal, assert_true, assert_not_equal, assert_almost_equal, TestSuite, assert_false
 from roboquant.money import Amount, Wallet, Currency, load_ecb_exchange_rates
 from roboquant.time import Timestamp
 
@@ -21,6 +21,8 @@ def test_amount() raises:
 
     var amt4 = - amt2
     assert_equal(amt4, -100@USD)
+
+    assert_false(Amount.zero(Currency.USD))
 
 def test_wallet() raises:
     var amt1 = 100@USD
@@ -46,10 +48,10 @@ def test_ecb() raises:
     var c = load_ecb_exchange_rates()
     var now = Timestamp.now()
     var amt1 = 100@USD
-    assert_equal(amt1, c.convert(amt1, USD, now))
+    assert_equal(amt1, amt1.convert_to(USD, now, c))
 
     var t1 = Timestamp.from_iso("2020-01-01")
-    assert_almost_equal(c.convert(amt1, EUR, t1).value, 84.824836712189)
+    assert_almost_equal(amt1.convert_to(EUR, t1, c).value, 84.824836712189)
     
 
 def main() raises:

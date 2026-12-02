@@ -47,6 +47,16 @@ struct FlexTrader[T: CurrencyConverter](Trader):
     var converter: Self.T
 
     def __init__(out self, order_amount: Amount = Amount("USD", 100_000), step_size: String = "1", var currency_converter: Self.T = NoConverter()):
+        """Initialize the FlexTrader with the provided order amount, step size, and currency converter.
+        The order amount is used to calculate the size of the orders to be placed.
+        The step size is used to round the order sizes to the nearest multiple of the step size
+        The currency converter is used to convert between different currencies when calculating order sizes.
+
+        Args:
+            order_amount: The fixed amount to be used for calculating the order size.
+            step_size: The rounding to use for order sizes, default "1" is no fractional orders.
+            currency_converter: The currency converter to use, default is no conversion.
+        """
         self.order_amount = order_amount
         self.step_size = step_size
         self.max_position = order_amount * 10
@@ -58,6 +68,11 @@ struct FlexTrader[T: CurrencyConverter](Trader):
         Existing positions are closed for sell signals. Buy signals are sized
         from the configured order amount and the event's asset price; signals
         that cannot be acted on are skipped.
+
+        Args:
+            signals: Signals from the strategy to convert into orders.
+            account: Account that can be used to check positions and buying power.
+            event: Current event providing prices and the timestamp.
         """
         if not signals:
             return []
@@ -114,6 +129,11 @@ def round_number(value: Float, base: String, rounding_mode: RoundingMode = ROUND
     By default, it will round down (towards zero).
     
     Internally used for the rounding order sizes.
+
+    Args:
+        value: The float number to round.
+        base: The base to round to, e.g. "0.01" for two decimal places, "0.05" for rounding to the nearest 5 cents.
+        rounding_mode: The rounding mode to use, default is ROUND_DOWN.
 
     For example:
     ```mojo

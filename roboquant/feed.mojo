@@ -277,7 +277,7 @@ struct HistoricFeed:
 def random_walk(
     start: String,
     end: String,
-    step: Duration,
+    step: Duration = Duration(days=1),
     n_assets: Int = 10,
     type: String = "candle",
     currency: Currency = Currency.USD,
@@ -305,12 +305,12 @@ def random_walk(
     var events = List[Event](capacity=capacity)
 
     # Select a different start price for each asset
-    var prices = {asset: Float(random_float64(50.0, 200.0)) for asset in assets}
+    var prices = [Float(random_float64(50.0, 200.0)) for _ in assets]
 
     while True:
         var items = Dict[Asset, PriceItem](capacity=n_assets)
-        for asset in assets:
-            var price = prices[asset]
+        for idx, asset in enumerate(assets):
+            var price = prices[idx]
             match type:
                 case "trade":
                     var trade = TradePrice(price, 10_000)
@@ -320,8 +320,8 @@ def random_walk(
                         price, price * 1.01, price * 0.99, price, 10_000
                     )
                     var _ = items.insert(asset, PriceItem(candle^))
-            prices[asset] = price * Float(randn_float64(
-                mean=1.0, standard_deviation=0.001
+            prices[idx] = price * Float(randn_float64(
+                mean=1.0, standard_deviation=0.01
             ))
 
         var evt = Event(time, items^)

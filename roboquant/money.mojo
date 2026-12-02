@@ -221,6 +221,7 @@ struct Amount(Equatable, ImplicitlyCopyable, Roundable, Writable, TrivialRegiste
         return Self(currency, Float(0.0))
 
     def __bool__(self) -> Bool:
+        """Return true if the amount is not zero, false otherwise."""
         return self.value != 0.0
 
     def __round__(self) -> Amount:
@@ -275,13 +276,13 @@ struct Wallet(Copyable, Defaultable, Sized, Writable):
     This is a mutable struct.
     """
 
-    var balances: Dict[Currency, Float]
+    var __balances: Dict[Currency, Float]
 
     def __init__(out self):
-        self.balances = {}
+        self.__balances = {}
 
     def __init__(out self, *amounts: Amount):
-        self.balances = {}
+        self.__balances = {}
         for amount in amounts:
             self._add(amount.currency, amount.value)
 
@@ -291,29 +292,31 @@ struct Wallet(Copyable, Defaultable, Sized, Writable):
         If the currency is not present in the wallet, it will be added with the delta value.
         If the resulting balance for the currency becomes zero, it will be removed from the wallet.
         """
-        ref value = self.balances.setdefault(currency, Float(0.0))
+        ref value = self.__balances.setdefault(currency, Float(0.0))
         value += delta
         if value == 0.0:
-            _ = self.balances.pop(currency, 0.0)
+            _ = self.__balances.pop(currency, 0.0)
 
 
     def deposit(mut self, amount: Amount):
+        """Deposit an amount into the wallet."""
         self._add(amount.currency, amount.value)
 
     def deposit(mut self, wallet: Wallet):
-        for item in wallet.balances.items():
+        """Deposit a wallet into this wallet."""
+        for item in wallet.__balances.items():
             self._add(item.key, item.value)
 
     def is_single_currency(self, currency: Currency) -> Bool:
         """Check if the wallet only contains the provided currency (or is empty).
         """
-        return (len(self.balances) == 0) or (
-            (len(self.balances) == 1) and (currency in self.balances)
+        return (len(self.__balances) == 0) or (
+            (len(self.__balances) == 1) and (currency in self.__balances)
         )
 
     def withdraw(mut self, wallet: Wallet):
         """Withdraw a wallet from this wallet."""
-        for item in wallet.balances.items():
+        for item in wallet.__balances.items():
             self._add(item.key, -item.value)
 
     def withdraw(mut self, amount: Amount):
@@ -353,7 +356,7 @@ struct Wallet(Copyable, Defaultable, Sized, Writable):
         return result^
 
     def __contains__(self, currency: Currency) -> Bool:
-        return self.balances.__contains__(currency)
+        return self.__balances.__contains__(currency)
 
     def convert_to(
         self,
@@ -367,11 +370,11 @@ struct Wallet(Copyable, Defaultable, Sized, Writable):
             return Amount(currency, 0.0)
 
         if len(self) == 1:
-            try: return Amount(currency, self.balances[currency]) except: pass
+            try: return Amount(currency, self.__balances[currency]) except: pass
   
         # Multi-currency path
         var sum = Float(0)
-        for item in self.balances.items():
+        for item in self.__balances.items():
             sum += converter.convert(
                 Amount(item.key, item.value), currency, time
             )
@@ -379,10 +382,11 @@ struct Wallet(Copyable, Defaultable, Sized, Writable):
 
 
     def amounts(self) -> List[Amount]:
-        return [Amount(item.key, item.value) for item in self.balances.items()]
+        """Return a list of all amounts in the wallet."""
+        return [Amount(item.key, item.value) for item in self.__balances.items()]
 
     def write_to(self, mut writer: Some[Writer]):
-        for item in self.balances.items():
+        for item in self.__balances.items():
             writer.write(Amount(item.key, item.value), " ")
 
     @inline(.always)
@@ -391,7 +395,7 @@ struct Wallet(Copyable, Defaultable, Sized, Writable):
         Get the amount for a specific currency.
         If the currency is not present, a zero amount is returned.
         """
-        return Amount(currency, self.balances.get(currency, Float(0.0)))
+        return Amount(currency, self.__balances.get(currency, Float(0.0)))
 
     def __len__(self) -> Int:
-        return len(self.balances)
+        return len(self.__balances)

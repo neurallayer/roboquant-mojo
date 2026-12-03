@@ -78,6 +78,7 @@ struct FlexTrader[T: CurrencyConverter](Trader):
             return []
         var orders: List[Order] = []
         var buying_power = account.buying_power.value
+        var base_currency = account.base_currency()
         var time = event.time
         for signal in signals:
             try:
@@ -96,9 +97,11 @@ struct FlexTrader[T: CurrencyConverter](Trader):
                         position_amt = position_amt.convert_to(self.max_position.currency, time, self.converter)
                         if position_amt.value < self.max_position.value:
                             size = self.get_order_size(signal, price, time)
-                            buying_power -= signal.asset.value(size, price).value
-                            if buying_power < 0:
+                            var order_amt = signal.asset.value(size, price)
+                            order_amt = order_amt.convert_to(base_currency, time, self.converter)
+                            if buying_power < order_amt.value:
                                 continue
+                            buying_power -= order_amt.value
 
                 if not size.is_zero():
                     var order = Order.market_order(asset, size)

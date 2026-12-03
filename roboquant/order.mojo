@@ -14,6 +14,7 @@ struct TIF(ImplicitlyCopyable, Writable, Equatable):
     """
     Until Mojo supports enums, this struct is used to represent the Time In Force (TIF) of an order.
     TIF specifies how long an order remains active before it is executed or expires.
+    @TODO replace with an enum once Mojo supports enums.
 
     Attributes:
         DAY (TIF): The order is valid for the current trading day and will expire at the end of the day if not executed.
@@ -89,22 +90,51 @@ comptime OrderVariant = Variant[NewOrder, CancelOrder, ModifyOrder]
 
 @fieldwise_init
 struct Order(Copyable & Writable):
+    """
+    An order can be a new order, a cancel order, or a modify order. 
+    This struct acts as a wrapper around the different order types, allowing for a unified interface to handle various order operations.
+
+    Attributes:
+        variant: The underlying order variant, which can be a NewOrder, CancelOrder, or ModifyOrder.
+    """
+
     var variant : OrderVariant
 
     @staticmethod
     def market_order(asset: Asset, size: Size, tif: TIF = TIF.GTC) -> Self:
-        """Create a new Market Order."""
+        """Create a new Market Order of the provided size for the given asset. A market order will be executed at the current market price.
+        
+        Args:
+            asset: The asset to trade.
+            size: The size of the order. Positive for buy, negative for sell.
+            tif: Time In Force, either DAY or GTC. Defaults to GTC.
+
+        Returns:
+            An Order instance representing the market order.
+        """
         return Self(NewOrder(asset, size, None, tif))
 
     @staticmethod
     def limit_order(asset: Asset, size: Size, limit: Float, tif: TIF = TIF.GTC) -> Self:
-        """Create a new Limit Order."""
+        """Create a new Limit Order.
+
+        Args:
+            asset: The asset to trade.
+            size: The size of the order. Positive for buy, negative for sell.
+            limit: The limit price for the order.
+            tif: Time In Force, either DAY or GTC. Defaults to GTC.
+
+        Returns:
+            An Order instance representing the limit order.
+        """
         return Self(NewOrder(asset, size, limit, tif))
 
     def is_new_order(self) -> Bool:
         return self.variant.isa[NewOrder]()
 
     def get_new_order(self) -> Optional[NewOrder]:
+        """Return the NewOrder variant if this order is a new order, otherwise return None."""
+
         if self.is_new_order():
             return self.variant[NewOrder].copy()
         return None
@@ -114,12 +144,23 @@ struct Order(Copyable & Writable):
 
 
 struct OrderTicket(Equatable & Hashable & Copyable):
+    """
+    An OrderTicket represents an order that has been submitted to the market. It contains information about
+    the order's status, including its unique identifier, the amount filled, and the time of execution.
+    """
+
     var id: String
     var fill: Size
     var time: Optional[Timestamp]
     var order: NewOrder
 
     def __init__(out self, id: String, var order: NewOrder):
+        """Initialize an OrderTicket with a unique identifier and the associated NewOrder.
+        
+        Args:
+            id: A unique identifier for the order ticket.
+            order: The NewOrder associated with this ticket.
+        """
         self.id = id
         self.fill = 0
         self.time = None
@@ -163,7 +204,8 @@ struct OrderTicket(Equatable & Hashable & Copyable):
 
     def modify(self, size: Optional[Size], limit: Optional[Float]) -> ModifyOrder:
         """Create a modify order. You can modify the size and/or limit of an existing order.
-        If a parameter is not provided, the existing value will be retained.
+        If a value is not provided, the existing value will be retained. This doesn't change the original order,
+        but creates a new ModifyOrder instance that can be submitted to the broker.
 
         Args:
             size: The new size for the order. If None, the existing size will be retained.

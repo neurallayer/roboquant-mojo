@@ -35,6 +35,9 @@ struct Symbol(ImplicitlyCopyable, Writable, Equatable, Hashable):
         """Return the string representation of the symbol."""
         return self.value
 
+    def write_to(self, mut writer: Some[Writer]):
+        writer.write(self.value)
+
 @fieldwise_init
 struct __AssetData:
     """

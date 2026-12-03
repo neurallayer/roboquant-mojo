@@ -2,7 +2,7 @@ from roboquant.feed import random_walk
 from roboquant.strategy import EMACrossOver
 from roboquant.trader import FlexTrader
 from roboquant.broker import SimBroker
-from roboquant.journal import EquityTracker
+from roboquant.journal import EquityTracker, Printer
 from roboquant.time import Duration
 from roboquant.run import run
 
@@ -14,8 +14,8 @@ def main() raises:
     var strategy = EMACrossOver()   # strategy
     var trader = FlexTrader()       # trader
     var broker = SimBroker()        # broker (starts with 100k USD)
-    var journal = EquityTracker()   # journal
+    var journal = EquityTracker()    # journal
 
     run(feed, strategy, trader, broker, journal)
-
+    
     journal.print_performance(duration=Duration(days=366))  # print performance over per year

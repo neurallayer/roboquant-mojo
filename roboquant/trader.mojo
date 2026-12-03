@@ -46,7 +46,7 @@ struct FlexTrader[T: CurrencyConverter](Trader):
     var step_size: String
     var converter: Self.T
 
-    def __init__(out self, order_amount: Amount = Amount("USD", 100_000), step_size: String = "1", var currency_converter: Self.T = NoConverter()):
+    def __init__(out self, order_amount: Amount = Amount("USD", 1_000), step_size: String = "1", var currency_converter: Self.T = NoConverter()):
         """Initialize the FlexTrader with the provided order amount, step size, and currency converter.
         The order amount is used to calculate the size of the orders to be placed.
         The step size is used to round the order sizes to the nearest multiple of the step size
@@ -104,7 +104,7 @@ struct FlexTrader[T: CurrencyConverter](Trader):
                     var order = Order.market_order(asset, size)
                     orders.append(order^)
             except e:
-                logger.warning("couldn't process signal")
+                logger.warning("couldn't process signal", signal, String(e))
 
         return orders^
 

@@ -87,6 +87,15 @@ struct Position(Copyable, Writable):
         return self.asset.value(self.size, self.mkt_price - self.avg_price)
 
     def close_with_order(self, limit: Optional[Float] = None, tif: TIF = TIF.GTC) -> Order:
+        """Create an order to close this position. If a limit price is provided, the order will be a limit order, otherwise a market order.
+
+        Args:
+            limit: The optional limit price for the order.
+            tif: The time in force for the order.
+
+        Returns:
+            An Order instance representing the order to close this position.
+        """
         return Order(NewOrder(self.asset, -self.size, limit ,tif, self.info.copy()))    
 
 
@@ -159,7 +168,8 @@ struct Account(Writable, Copyable):
         return asset.value(self.get_position_size(asset), price)
 
     def has_order(self, asset: Asset) -> Bool:
-        """Return true is there are one or more orders for the provided asset.
+        """Returns true is there are one or more orders for the provided asset,
+        flase otherwise.
         
         Args:
             asset: The asset to check for orders.

@@ -6,9 +6,14 @@ version = "0.2.0"
 
 [tasks]
 precompile = "pixi run mojo precompile -I lib roboquant/ -o lib/roboquant.mojoc"
-demo = { cmd = "pixi run mojo -I lib tests/demo_chart.mojo", depends-on = ["precompile"]}
+
+
+chart = { cmd = "pixi run mojo -I lib examples/demo_chart.mojo", depends-on = ["precompile"]}
+basic = { cmd = "pixi run mojo -I lib examples/basic_run.mojo", depends-on = ["precompile"]}
+
 perf = { cmd = "pixi run mojo -I lib tests/test_run.mojo", depends-on = ["precompile"]}
 perf2 = { cmd = "pixi run mojo -I lib tests/test_csv.mojo", depends-on = ["precompile"]}
+
 test = { cmd = "./tests/run_tests.sh", depends-on = ["precompile"]}
 profile = { cmd = "pixi run mojo run -g --debug-level full --debug-info-language C -I lib tests/test_run.mojo", depends-on = ["precompile"]}
 

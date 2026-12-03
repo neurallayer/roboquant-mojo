@@ -320,6 +320,7 @@ def random_walk(
                         price, price * 1.01, price * 0.99, price, 10_000
                     )
                     var _ = items.insert(asset, PriceItem(candle^))
+
             prices[idx] = price * Float(randn_float64(
                 mean=1.0, standard_deviation=0.01
             ))

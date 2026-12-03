@@ -61,7 +61,7 @@ struct EquityTracker[T: CurrencyConverter](Journal, Writable):
             if not found:
                 continue
             var perf = (end_equity / start_equity) - 1.0 if start_equity != 0.0 else 0.0
-            print(tf, "=>", perf)
+            print(tf, "=>", round(perf * 100.0, 2), "%")
 
     def get_timeframe(self) -> Timeframe:
         """Return the timeframe of the tracked equity."""

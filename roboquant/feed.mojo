@@ -344,7 +344,7 @@ def __parse_stooq_file(filename: String) -> List[Tuple[Timestamp, PriceItem]]:
         var lines = file.read().split("\n")[1:]
         for line in lines:
             var row = line.strip().split(",")
-            if len(row) < 8:
+            if len(row) < 9:
                 continue
             try:
                 var candle = Candle(row[4], row[5], row[6], row[7], row[8])
@@ -432,9 +432,10 @@ def csv_feed_parallel(
                     var candle = Candle(row[4], row[5], row[6], row[7], row[8])
                     var date = row[2]
                     var dt = UTCDateTime(
-                        Int(date[codepoint=0:4]),
-                        Int(date[codepoint=4:6]),
-                        Int(date[codepoint=6:8]),
+                        year = Int(date[codepoint=0:4]),
+                        month = Int(date[codepoint=4:6]),
+                        day = Int(date[codepoint=6:8]),
+                        hour = 21, # 9PM closing time in UTC (skipping dst)
                     )
                     var ts = dt.timestamp()
                     result.append((ts, PriceItem(candle^)))

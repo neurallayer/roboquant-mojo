@@ -24,7 +24,6 @@ struct __Timer:
         return self.value - old_time
 
 
-
 def run(
         feed: HistoricFeed,
         mut strategy: Some[Strategy],

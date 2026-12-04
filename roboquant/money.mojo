@@ -78,9 +78,15 @@ struct NoConverter(CurrencyConverter):
 
 
 @fieldwise_init
-struct ExchangeRate(TrivialRegisterPassable):
+struct ExchangeRate(TrivialRegisterPassable, Comparable):
     var time: Timestamp
     var rate: Float
+
+    def __lt__(self, other: ExchangeRate) -> Bool:
+        return self.time < other.time
+
+    def __gt__(self, other: ExchangeRate) -> Bool:
+        return self.time > other.time
 
 
 struct Converter(CurrencyConverter, ImplicitlyCopyable):
@@ -102,6 +108,11 @@ struct Converter(CurrencyConverter, ImplicitlyCopyable):
 
     @staticmethod
     def __bisect_left(arr: List[ExchangeRate], x: Timestamp) -> Int:
+        """Standard bisect-left on a list sorted ascending by `time`:
+        return the first index `i` such that `arr[i].time >= x`
+        (the insertion point that keeps `arr` sorted).
+        Returns `0` for an empty list and `len(arr)` if every element precedes `x`.
+        """
         var lo = 0
         var hi = len(arr)
         while lo < hi:
@@ -112,12 +123,34 @@ struct Converter(CurrencyConverter, ImplicitlyCopyable):
                 hi = mid
         return lo
 
+    @staticmethod
+    def __bisect_right(arr: List[ExchangeRate], x: Timestamp) -> Int:
+        """Standard bisect-right on a list sorted ascending by `time`:
+        return the first index `i` such that `arr[i].time > x`
+        (the insertion point after any entries exactly at `x`).
+        `__bisect_right(arr, x) - 1` is the index of the last element with
+        `time <= x`. Returns `0` for an empty list.
+        """
+        var lo = 0
+        var hi = len(arr)
+        while lo < hi:
+            var mid = lo + (hi - lo) // 2
+            if arr[mid].time <= x:
+                lo = mid + 1
+            else:
+                hi = mid
+        return lo
+
     def __init__(out self, *, copy: Self):
         self._rates = copy._rates.copy()
 
     def _get_rate(self, currency: Currency, time: Timestamp) raises -> Float:
         ref rates = self._rates[][currency]
-        var idx = Self.__bisect_left(rates, time)  # type: ignore
+        if len(rates) == 0:
+            raise Error("no exchange rates available for currency")
+        # `rates` must be sorted ascending by `time`. `__bisect_left` returns
+        # the first index with `time >= query`; clamp to the last valid entry.
+        var idx = Self.__bisect_left(rates, time)
         idx = min(idx, len(rates) - 1)
         return rates[idx].rate
 
@@ -203,7 +236,9 @@ def load_ecb_exchange_rates() raises -> Converter:
 
     var all_rates = Dict[Currency, List[ExchangeRate]](capacity=l + 1)
     while len(rates) > 0:
-        all_rates[currencies.pop()] = rates.pop()
+        var exchange_rates = rates.pop()
+        sort(exchange_rates)
+        all_rates[currencies.pop()] = exchange_rates^
     all_rates[Currency.EUR] = [ExchangeRate(Timestamp.MIN, 1.0)]
     return Converter(all_rates^)
 
@@ -242,13 +277,13 @@ struct Amount(Equatable, ImplicitlyCopyable, Roundable, Writable, TrivialRegiste
     def __lt__(self, other: Float) -> Bool:
         return self.value < other
 
-    def __lte__(self, other: Float) -> Bool:
+    def __le__(self, other: Float) -> Bool:
         return self.value <= other
 
     def __gt__(self, other: Float) -> Bool:
         return self.value > other
 
-    def __gte__(self, other: Float) -> Bool:
+    def __ge__(self, other: Float) -> Bool:
         return self.value >= other
 
     def __neg__(self) -> Self:

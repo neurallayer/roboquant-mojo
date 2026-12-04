@@ -19,7 +19,7 @@ from .money import (
 )
 from .asset import Asset
 from .feed import Event
-from .time import Timestamp
+from .time import Timestamp, Duration
 from std.logger import Logger
 from std.os import abort
 
@@ -51,7 +51,7 @@ struct SimBroker[T: CurrencyConverter](Broker):
     var cash: Wallet
     var base_currency: Currency
     var order_id: Int
-    var tz_offset_seconds: Int
+    var tz_offset: Duration
     var fee_pct: Float
     var converter: Self.T
 
@@ -67,7 +67,7 @@ struct SimBroker[T: CurrencyConverter](Broker):
         self.cash = Wallet(deposit)
         self.base_currency = deposit.currency
         self.order_id = 0
-        self.tz_offset_seconds = tz_offset_seconds
+        self.tz_offset = Duration()
         self.fee_pct = fee_pct
         self.converter = currency_converter^
 
@@ -112,7 +112,7 @@ struct SimBroker[T: CurrencyConverter](Broker):
             case TIF.GTC:
                 return False
             case TIF.DAY:
-                return not time.same_day(ticket.time.value())
+                return not time.same_day(ticket.time.value(), self.tz_offset)
             case _:
                 logger.error("Unknown TIF:", ticket.order.tif)
                 return False
@@ -197,9 +197,16 @@ struct SimBroker[T: CurrencyConverter](Broker):
                     var pnl = self.__update_position(
                         order.asset.copy(), executed, price
                     )
+                  
                     var trade = Trade(
                         order.asset, executed, price, pnl, event.time
                     )
+          
+                    if self.fee_pct != 0.0:
+                        var fee = trade.value() * self.fee_pct
+                        self.cash.withdraw(fee)
+                        trade.pnl.value -= fee.value
+ 
                     self.cash.withdraw(trade.value())
                     trades.append(trade^)
                     # 1.17: actually record the fill so `remaining()` reflects it.

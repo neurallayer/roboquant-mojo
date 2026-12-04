@@ -67,8 +67,26 @@ struct Signal(Copyable, Writable):
 
 
 trait Strategy:
-    """A Strategy is responsible for creating trading signals based on market data events.
-    This trait defines the interface for a Strategy.
+    """
+    A Strategy is responsible for creating trading signals based on market data events.
+    This trait defines the only mandatory `create_signals` method for a Strategy.
+
+    Example
+    =======
+    
+    A very naive strategy that generates a buy signal for any asset with
+    a closing price above 100.0 can be implemented as follows: 
+    ```mojo
+    struct MyStrategy(Strategy):
+        def create_signals(mut self, event: Event) -> List[Signal]:
+            var signals: List[Signal] = []
+            for item in event.items.items():
+                ref price = item.value.get_price("CLOSE")
+                if price > 100.0:
+                    var signal = Signal.buy(item.key)
+                    signals.append(signal^)
+            return signals^
+    ```
     """
 
     def create_signals(mut self, event: Event) -> List[Signal]:

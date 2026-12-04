@@ -250,12 +250,11 @@ struct UTCDateTime(Copyable, Movable, Writable):
     def now() -> Self:
         return Self.from_timestamp(Timestamp(time._realtime_nanoseconds()))
 
-    def same_day(self, other: UTCDateTime, offset: Int = 0) -> Bool:
+    def same_day(self, other: UTCDateTime) -> Bool:
         """Check if this datetime is on the same day as another datetime.
         
         Args:
             other: The other datetime to compare against.
-            offset: The offset in hours to apply to this datetime before comparing.
 
         Returns:
             True if both datetimes are on the same day, False otherwise.
@@ -283,7 +282,7 @@ struct UTCDateTime(Copyable, Movable, Writable):
 
 
     def write_to(self, mut writer: Some[Writer]):
-        """Write the datetime in ISO-8601 form: 2024-01-15T12:34:56Z."""
+        """Write the datetime in ISO-8601 form: 2024-01-15T12:34:56.025000000Z."""
         writer.write(_pad_zero(self.year, 4))
         writer.write("-")
         writer.write(_pad_zero(self.month, 2))
@@ -295,8 +294,10 @@ struct UTCDateTime(Copyable, Movable, Writable):
         writer.write(_pad_zero(self.minute, 2))
         writer.write(":")
         writer.write(_pad_zero(self.second, 2))
-        var str_ns = String(Float64(self.nanosecond)/1_000_000_000)[codepoint=1:]
-        writer.write(str_ns)
+        if self.nanosecond:
+            writer.write(".")
+            var str_ns = _pad_zero(self.nanosecond, 9)
+            writer.write(str_ns)
         writer.write("Z")
 
 
@@ -430,9 +431,9 @@ struct Timestamp(ImplicitlyCopyable, Comparable, TrivialRegisterPassable, Equata
         return dt1.to_datetime().same_day(dt2.to_datetime())
 
 
-    def to_unix_timestamp(self) -> Float:
+    def to_unix_timestamp(self) -> Float64:
         """Convert to a unix timestamp, so the numbers of seconds as a float."""
-        return Float(self.nanoseconds)/1_000_000_000.0 
+        return Float64(self.nanoseconds)/1_000_000_000.0 
 
     @staticmethod
     def __civil_from_days(days: Int) -> Tuple[Int, Int, Int]:

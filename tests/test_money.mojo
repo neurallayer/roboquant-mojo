@@ -51,7 +51,7 @@ def test_ecb() raises:
     assert_equal(amt1, amt1.convert_to(USD, now, c))
 
     var t1 = Timestamp.from_iso("2020-01-01")
-    assert_almost_equal(amt1.convert_to(EUR, t1, c).value, 84.824836712189)
+    assert_almost_equal(amt1.convert_to(EUR, t1, c).value, 89.34155)
     
 
 def main() raises:

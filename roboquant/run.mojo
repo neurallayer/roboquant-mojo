@@ -49,7 +49,7 @@ def run(
         trader: The trader that turns signals into orders.
         broker: The broker that syncs the account and places orders.
         journal: The journal that records account, signal and order data.
-        timeframe: Optional timeframe restricting which events are processed.
+        timeframe: Timeframe restricting which events are processed.
     """
     for evt in feed.play(timeframe):
         if evt.time in timeframe:

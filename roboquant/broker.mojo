@@ -8,7 +8,7 @@ from .order import (
     ModifyOrder,
 )
 from .common import Float, float_from_size
-from .account import Account, Position, Trade
+from .account import Account, Position, Fill
 from .money import (
     Wallet,
     Amount,
@@ -169,11 +169,11 @@ struct SimBroker[T: CurrencyConverter](Broker):
 
         return pnl
 
-    def __process_orders(mut self, ref event: Event) raises -> List[Trade]:
+    def __process_orders(mut self, ref event: Event) raises -> List[Fill]:
         if not self.orders:
             return []
 
-        var trades = List[Trade]()
+        var fills = List[Fill]()
         var orders = List[OrderTicket]()
 
         for ref ticket in self.orders:
@@ -190,7 +190,7 @@ struct SimBroker[T: CurrencyConverter](Broker):
                 if ticket.is_executable(price):
                     # SimBroker fills the entire remaining size (all-or-nothing).
                     # `executed` (== `ticket.remaining()`) is the change applied to
-                    # the position AND recorded on the `Trade` AND used for cash
+                    # the position AND recorded on the `Fill` AND used for cash
                     # AND added to `ticket.fill`. (`order.size` happens to equal
                     # `executed` here only because `ticket.fill` starts at 0.)
                     var executed = ticket.remaining()
@@ -198,7 +198,7 @@ struct SimBroker[T: CurrencyConverter](Broker):
                         order.asset.copy(), executed, price
                     )
                   
-                    var trade = Trade(
+                    var trade = Fill(
                         order.asset, executed, price, pnl, event.time
                     )
           
@@ -208,7 +208,7 @@ struct SimBroker[T: CurrencyConverter](Broker):
                         trade.pnl.value -= fee.value
  
                     self.cash.withdraw(trade.value())
-                    trades.append(trade^)
+                    fills.append(trade^)
                     # 1.17: actually record the fill so `remaining()` reflects it.
                     ticket.fill += executed
                     # ticket is now fully filled -> drop it (not re-queued)
@@ -217,7 +217,7 @@ struct SimBroker[T: CurrencyConverter](Broker):
             orders.append(ticket.copy())
 
         self.orders = orders^
-        return trades^
+        return fills^
 
     def __exposure_short_positions(self) -> Wallet:
         var result = Wallet()
@@ -231,7 +231,7 @@ struct SimBroker[T: CurrencyConverter](Broker):
     def sync(mut self, event: Event) -> Account:
         try:
             # process the open orders
-            var trades = self.__process_orders(event)
+            var fills = self.__process_orders(event)
 
             # update the market price of the positions based on the latest prices from the event
             for ref pos in self.positions.values():
@@ -249,7 +249,7 @@ struct SimBroker[T: CurrencyConverter](Broker):
                 orders=self.orders.copy(),
                 buying_power=bp_amt,
                 cash=self.cash.copy(),
-                trades=trades^,
+                fills=fills^,
             )
         except e:
             abort(String(e))

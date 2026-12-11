@@ -60,8 +60,8 @@ struct Candle(Copyable, RegisterPassable):
 
 
 @fieldwise_init
-struct TradePrice(Copyable, RegisterPassable):
-    """A TradePrice represents the price and volume of a single trade."""
+struct Trade(Copyable, RegisterPassable):
+    """A Trade represents the price and volume of a single trade."""
 
     var price: Float
     var volume: Float
@@ -119,10 +119,10 @@ struct OrderBook(Copyable):
 @fieldwise_init
 struct PriceItem(Copyable):
     """A PriceItem is a wrapper around the different types of price data that can be present in an event.
-    Currently there is support for Candle, Quote, and TradePrice.
+    Currently there is support for Candle, Quote, and Trade.
     """
 
-    var item: Variant[Candle, Quote, TradePrice]
+    var item: Variant[Candle, Quote, Trade]
 
     def get_price(self, type: String = "DEFAULT") -> Float:
         if self.item.isa[Candle]():
@@ -130,7 +130,7 @@ struct PriceItem(Copyable):
         elif self.item.isa[Quote]():
             return self.item[Quote].get_price(type)
         else:
-            return self.item[TradePrice].get_price(type)
+            return self.item[Trade].get_price(type)
 
     def get_volume(self, type: String = "DEFAULT") -> Float:
         if self.item.isa[Candle]():
@@ -138,7 +138,7 @@ struct PriceItem(Copyable):
         elif self.item.isa[Quote]():
             return self.item[Quote].get_volume(type)
         else:
-            return self.item[TradePrice].get_volume(type)
+            return self.item[Trade].get_volume(type)
 
     def isa[T: AnyType](self) -> Bool:
         return self.item.isa[T]()

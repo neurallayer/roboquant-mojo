@@ -1,4 +1,4 @@
-from .account import Account, Trade
+from .account import Account, Fill
 from .common import Float
 from .feed import Event
 from .strategy import Signal
@@ -95,7 +95,7 @@ struct EquityTracker[T: CurrencyConverter](Journal, Writable):
 struct Printer(Journal, Writable, Defaultable):
     """Tracks few simple metrics like number of events, and singals.""" 
 
-    var trades: Int
+    var fills: Int
     var items: Int
     var signals: Int
     var orders: Int
@@ -103,7 +103,7 @@ struct Printer(Journal, Writable, Defaultable):
     var account: Optional[Account]
 
     def __init__(out self):
-        self.trades = 0
+        self.fills = 0
         self.items = 0
         self.signals = 0
         self.orders = 0
@@ -112,7 +112,7 @@ struct Printer(Journal, Writable, Defaultable):
 
     def track(mut self, account: Account, event: Event, signals: List[Signal], orders: List[Order]) -> None:
         self.events += 1
-        self.trades += len(account.trades)
+        self.fills += len(account.fills)
         self.items += len(event.market_data)
         self.signals += len(signals)
         self.orders += len(orders)
@@ -121,26 +121,26 @@ struct Printer(Journal, Writable, Defaultable):
 
 @fieldwise_init
 struct TradeTracker(Journal, Writable):
-    """Tracks all the trades that are executed during a run."""
+    """Tracks all the fills that are executed during a run."""
 
-    var trades: List[Trade]
+    var fills: List[Fill]
 
     def __init__(out self):
-        self.trades = List[Trade](capacity=128)
+        self.fills = List[Fill](capacity=128)
 
     def track(mut self, account: Account, event: Event, signals: List[Signal], orders: List[Order]) -> None:
-        self.trades.extend(account.trades.copy())
+        self.fills.extend(account.fills.copy())
 
     def pnl(self) -> Wallet:
         var result = Wallet()
-        for trade in self.trades:
+        for trade in self.fills:
             result.deposit(trade.pnl)
         return result^
 
     def to_timeseries(self) -> TimeSeries:
-        var times = [trade.time for trade in self.trades]
-        var prices = [trade.price for trade in self.trades]
-        var pnl = [trade.pnl.value for trade in self.trades]
+        var times = [trade.time for trade in self.fills]
+        var prices = [trade.price for trade in self.fills]
+        var pnl = [trade.pnl.value for trade in self.fills]
         var data = {
             "price" : prices^,
             "pnl": pnl^

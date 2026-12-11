@@ -1,5 +1,5 @@
 from roboquant.feeds.historic_feed import HistoricFeed
-from roboquant.feed import Event, PriceItem, TradePrice, Candle
+from roboquant.feed import Event, PriceItem, Trade, Candle
 from roboquant.money import Currency, Timestamp
 from roboquant.time import Duration
 from roboquant.common import Float
@@ -16,7 +16,7 @@ def random_walk(
     currency: Currency = Currency.USD,
 ) raises -> HistoricFeed:
     """
-    A Random-Walk generates a sequence of `Events` with `Candle` or `Trade` price data.
+    A Random-Walk generates a sequence of `Events` with `Candle` or `Fill` price data.
     It simulates a random walk in asset prices over a specified time range and step interval.
     """
 
@@ -46,7 +46,7 @@ def random_walk(
             var price = prices[idx]
             match type:
                 case "trade":
-                    var trade = TradePrice(price, 10_000)
+                    var trade = Trade(price, 10_000)
                     var _ = items.insert(asset, PriceItem(trade^))
                 case _:
                     var candle = Candle(

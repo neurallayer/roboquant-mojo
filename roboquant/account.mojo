@@ -15,13 +15,13 @@ def sum[T:Deinitable, //, f: def(T) thin -> Amount](list: List[T]) -> Wallet:
 
 
 @fieldwise_init
-struct Trade(Copyable, Writable):
-    """Represents a single executed trade with an asset, size, price, and realized PnL value.
+struct Fill(Copyable, Writable):
+    """Represents a single fill with an asset, size, price, and realized PnL value.
 
     Attributes:
         asset: The underlying asset of the trade.
-        size: The size of the trade.
-        price: The execution price of the trade.
+        size: The size of the fill.
+        price: The execution price of the fill.
         pnl: The realized Profit and Loss value of the trade, typically denoted in 
             the same currency as the asset.
         time: The time the trade was executed.
@@ -101,7 +101,7 @@ struct Position(Copyable, Writable):
 
 @fieldwise_init
 struct Account(Writable, Copyable):
-    """Represents a trading account with positions, orders, trades, buying power, and cash.
+    """Represents a trading account with positions, orders, fills, buying power, and cash.
 
     Attrs:
         last_update: The timestamp of the last update to the account.
@@ -110,7 +110,7 @@ struct Account(Writable, Copyable):
         orders: A list of open orders in the account.
         buying_power: The available buying power in the account.
         cash: The cash balance in the account.
-        trades: A list of executed trades during the last step.
+        fills: A list of executed fills during the last step.
     """
 
     var last_update: Timestamp
@@ -118,7 +118,7 @@ struct Account(Writable, Copyable):
     var orders: List[OrderTicket]
     var buying_power: Amount
     var cash: Wallet
-    var trades: List[Trade]
+    var fills: List[Fill]
 
     def base_currency(self) -> Currency:
         """Return the base currency of the account."""
@@ -169,7 +169,7 @@ struct Account(Writable, Copyable):
 
     def has_order(self, asset: Asset) -> Bool:
         """Returns true is there are one or more orders for the provided asset,
-        flase otherwise.
+        false otherwise.
         
         Args:
             asset: The asset to check for orders.
@@ -190,10 +190,10 @@ struct Account(Writable, Copyable):
         return result^
 
     def realized_pnl(self) -> Wallet:
-        """The realized Profit & Loss made by executed trades.
-        Note that these are only the trades since the last sync.
+        """The realized Profit & Loss made by executed fills.
+        Note that these are only the fills since the last sync.
         """
-        return sum[lambda (t: Trade) -> Amount : t.pnl](self.trades)
+        return sum[lambda (t: Fill) -> Amount : t.pnl](self.fills)
 
     def equity(self) -> Wallet:
         """The total equity of the account, which is the sum of cash and
@@ -219,8 +219,8 @@ struct Account(Writable, Copyable):
             writer.write("none")
 
         writer.write("\ntrades      : ")
-        for trade in self.trades:
-            writer.write(trade.size, "@", trade.asset.symbol(), " ") 
+        for fill in self.fills:
+            writer.write(fill.size, "@", fill.asset.symbol(), " ") 
         else:
             writer.write("none")
 

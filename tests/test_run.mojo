@@ -18,7 +18,7 @@ from roboquant.strategy import EMACrossOver
 from std.math import round
 
 
-def _measure_run(feed: HistoricFeed, tf: Optional[Timeframe]) raises:
+def _measure_run(feed: HistoricFeed, tf: Timeframe) raises:
     var strategy = EMACrossOver()
     var trader = FlexTrader()
     var broker = SimBroker()
@@ -28,7 +28,7 @@ def _measure_run(feed: HistoricFeed, tf: Optional[Timeframe]) raises:
     var timings = measured_run(feed, strategy, trader, broker, journal, tf)
     var performance = journal.get_performance() * 100.0
     print(
-        tf or feed.timeframe(),
+        tf,
         "=>",
         round(perf_counter() - start, 4),
         "seconds, equity:",
@@ -46,7 +46,7 @@ def test_run() raises:
     )
 
     # Run over the entire feed timeframe
-    _measure_run(feed, None)
+    _measure_run(feed, feed.timeframe())
 
     # Simulate a walk forward
     for tf in feed.timeframe().split(4):

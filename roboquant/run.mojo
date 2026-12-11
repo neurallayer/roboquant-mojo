@@ -24,13 +24,14 @@ struct __Timer:
         return self.value - old_time
 
 
+
 def run(
         feed: HistoricFeed,
         mut strategy: Some[Strategy],
         mut trader: Some[Trader],
         mut broker: Some[Broker],
         mut journal: Some[Journal],
-        timeframe: Optional[Timeframe] = None
+        timeframe: Timeframe = Timeframe.INFINITY
     ):
     """Run the trading loop over all events produced by the feed optionally
     restricted to the supplied timeframe.
@@ -51,17 +52,15 @@ def run(
         timeframe: Optional timeframe restricting which events are processed.
     """
     for evt in feed.play(timeframe):
-        if not timeframe or evt.time in timeframe.value():
+        if evt.time in timeframe:
             var account = broker.sync(evt)
             var signals = strategy.create_signals(evt)
             var orders = trader.create_orders(signals, account, evt)
             broker.place_orders(orders)
             journal.track(account, evt, signals, orders)
         else:
-            if evt.time > timeframe.value():
+            if evt.time > timeframe:
                 break
-
-
 
 def measured_run(
         feed: HistoricFeed,
@@ -69,7 +68,7 @@ def measured_run(
         mut trader: Some[Trader],
         mut broker: Some[Broker],
         mut journal: Some[Journal],
-        timeframe: Optional[Timeframe] = None
+        timeframe: Timeframe = Timeframe.INFINITY
     ) -> Dict[String, Float64]:
     """Run the trading loop over all events produced by the feed. It also measures
     the time spend at each step. See also `run`.
@@ -95,7 +94,7 @@ def measured_run(
     var times = Array[Float64, 5](fill=0.0)
     var timer = __Timer()
     for evt in feed.play():
-        if not timeframe or evt.time in timeframe.value():
+        if evt.time in timeframe:
             _ = timer.elapsed()
             var account = broker.sync(evt)
             times[0] += timer.elapsed()
@@ -108,7 +107,7 @@ def measured_run(
             journal.track(account, evt, signals, orders)
             times[4] += timer.elapsed()
         else:
-            if evt.time > timeframe.value():
+            if evt.time > timeframe:
                 break
     return {
         "broker.sync" : times[0],

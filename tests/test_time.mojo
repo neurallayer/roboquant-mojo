@@ -1,5 +1,5 @@
 from std.testing import assert_equal, assert_true, assert_not_equal, assert_almost_equal, TestSuite
-from roboquant.time import Timestamp, Timeframe, Duration
+from roboquant import Timestamp, Timeframe, Duration
 
 def test_timestamp() raises:
     var ts1: Timestamp = Timestamp.from_iso("2010-01-01")

@@ -24,6 +24,9 @@ struct Timeframe(ImplicitlyCopyable, Writable, TrivialRegisterPassable):
             is always inclusive. 
     """
 
+    comptime INFINITY = Timeframe(Timestamp.MIN, Timestamp.MAX, True)
+    comptime EMPTY = Timeframe(Timestamp.MIN, Timestamp.MIN, False)
+
     var start: Timestamp
     var end: Timestamp
     var inclusive: Bool

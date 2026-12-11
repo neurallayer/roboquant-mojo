@@ -1,7 +1,5 @@
-from roboquant.feed import random_walk
+from roboquant import random_walk, FlexTrader, SimBroker, Duration, run
 from roboquant.strategy import EMACrossOver
-from roboquant.trader import FlexTrader
-from roboquant.broker import SimBroker
 from roboquant.journal import EquityTracker, Printer
 from roboquant.time import Duration
 from roboquant.run import run

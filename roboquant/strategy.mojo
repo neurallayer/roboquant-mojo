@@ -107,7 +107,7 @@ def create_signals[
     rate_fn: def (Asset, Float) thin -> Optional[Float]
 ](event: Event, price_type: String = "DEFAULT") -> List[Signal]:
     var signals: List[Signal] = []
-    for item in event.items.items():
+    for item in event.market_data.items():
         var price = item.value.get_price(price_type)
         if case .Some(rating) = rate_fn(item.key, price):
             var signal = Signal(item.key, rating)
@@ -134,7 +134,7 @@ trait PricingStrategy(Strategy):
     def create_signals(mut self, event: Event) -> List[Signal]:
         var signals: List[Signal] = []
         var type = self.get_price_type()
-        for item in event.items.items():
+        for item in event.market_data.items():
             var price = item.value.get_price(type)
             var rating = self.create_rating(item.key, price)
             if rating:
@@ -155,7 +155,7 @@ trait CandleStrategy(Strategy):
 
     def create_signals(mut self, event: Event) -> List[Signal]:
         var signals: List[Signal] = []
-        for item in event.items.items():
+        for item in event.market_data.items():
             ref price = item.value.item
             if price.isa[Candle]():
                 ref asset = item.key

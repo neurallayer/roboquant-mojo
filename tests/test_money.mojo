@@ -1,6 +1,5 @@
 from std.testing import assert_equal, assert_true, assert_not_equal, assert_almost_equal, TestSuite, assert_false
-from roboquant.money import Amount, Wallet, Currency, load_ecb_exchange_rates
-from roboquant.time import Timestamp
+from roboquant import Amount, Wallet, Currency, load_ecb_exchange_rates, Timestamp
 
 comptime USD = Currency.USD
 comptime EUR = Currency.EUR

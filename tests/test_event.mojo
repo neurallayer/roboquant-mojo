@@ -1,7 +1,6 @@
 from std.testing import assert_equal, assert_true, assert_not_equal, assert_almost_equal, TestSuite
-from roboquant.asset import Asset
-from roboquant.feed import Event, Candle, Quote, PriceItem
-from roboquant.time import Timestamp
+from roboquant import Candle, Quote, PriceItem
+
 
 
 def test_item() raises:

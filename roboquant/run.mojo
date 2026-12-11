@@ -1,4 +1,4 @@
-from .feed import HistoricFeed
+from roboquant.feeds.historic_feed import HistoricFeed
 from .broker import Broker
 from .trader import Trader
 from .time import Timeframe

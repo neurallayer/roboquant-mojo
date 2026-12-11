@@ -7,7 +7,7 @@ from std.testing import (
     TestSuite,
 )
 
-from roboquant.feed import csv_feed, HistoricFeed, csv_feed_parallel
+from roboquant import csv_feed, csv_feed_parallel
 from roboquant.trader import FlexTrader
 from roboquant.broker import SimBroker
 from roboquant.journal import EquityTracker

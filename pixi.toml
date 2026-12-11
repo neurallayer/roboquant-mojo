@@ -14,6 +14,8 @@ basic = { cmd = "pixi run mojo -I lib examples/basic_run.mojo", depends-on = ["p
 perf = { cmd = "pixi run mojo -I lib tests/test_run.mojo", depends-on = ["precompile"]}
 perf2 = { cmd = "pixi run mojo -I lib tests/test_csv.mojo", depends-on = ["precompile"]}
 
+test_all = { cmd = "pixi run mojo -I lib tests/test_all.mojo", depends-on = ["precompile"]}
+
 test = { cmd = "./tests/run_tests.sh", depends-on = ["precompile"]}
 profile = { cmd = "pixi run mojo run -g --debug-level full --debug-info-language C -I lib tests/test_run.mojo", depends-on = ["precompile"]}
 

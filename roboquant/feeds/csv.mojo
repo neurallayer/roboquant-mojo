@@ -2,7 +2,7 @@ from roboquant.feeds.historic_feed import HistoricFeed
 from roboquant.feed import PriceItem, Event, Candle
 from roboquant.money import Currency
 from roboquant.time import Timestamp, UTCDateTime
-from roboquant.asset import Asset
+from roboquant.asset import Asset, Symbol
 from std.os import listdir
 from std.utils import Variant, BlockingScopedLock, BlockingSpinLock
 from max.algorithm import parallelize
@@ -45,6 +45,7 @@ def csv_feed(
 @fieldwise_init
 struct CSVResult(Copyable):
     var filename: String
+    var symbol: Symbol
     var prices: List[Tuple[Timestamp, PriceItem]]
 
 
@@ -57,27 +58,29 @@ def csv_feed_parallel(
 
     var data = Dict[Timestamp, Dict[Asset, PriceItem]]()
     var file_entries = listdir(dir_path)
-    var all_entries = [
-        dir_path + "/" + entry
+    var entries = [
+        entry
         for entry in file_entries
         if entry.endswith(extension)
     ]
+    var all_entries = [dir_path + "/" + entry for entry in entries]
     var all_result = List[CSVResult](capacity=len(all_entries))
     var lock = BlockingSpinLock()
 
-    def __parse(idx: Int) {all_entries, mut all_result, mut lock}:
+    def __parse(idx: Int) {all_entries, entries, mut all_result, mut lock}:
         var filename = all_entries[idx]
         var result = __parse_stooq_file(filename)
+        # Use the bare file name (`entries[idx]`) for the symbol, not the path.
+        var symbol = entries[idx].split(".")[0].upper()
 
         with BlockingScopedLock(lock):
-            all_result.append(CSVResult(filename, result^))
+            all_result.append(CSVResult(filename, symbol, result^))
 
     # parse all files and wait for all to be done.
     parallelize(__parse, len(all_entries), min(len(all_entries), 64))
 
     for result in all_result:
-        var symbol = result.filename.split(".")[0].upper()
-        var asset = Asset.Stock(symbol, currency)
+        var asset = Asset.Stock(result.symbol, currency)
         for time, price_item in result.prices:
             if time in data:
                 data[time][asset] = price_item.copy()

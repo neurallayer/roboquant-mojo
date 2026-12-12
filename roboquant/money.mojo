@@ -244,7 +244,7 @@ def load_ecb_exchange_rates() raises -> Converter:
 
 
 @fieldwise_init
-struct Amount(Equatable, ImplicitlyCopyable, Roundable, Writable, TrivialRegisterPassable, Boolable):
+struct Amount(Equatable, ImplicitlyCopyable, Roundable, Writable, Absable, TrivialRegisterPassable, Boolable):
     """Holds the monetary value of a single currency."""
 
     var currency: Currency
@@ -270,6 +270,9 @@ struct Amount(Equatable, ImplicitlyCopyable, Roundable, Writable, TrivialRegiste
 
     def __add__(self, other: Amount) -> Wallet:
         return Wallet(self, other)
+
+    def abs(self, value: Amount) -> Amount:
+        return Amount(self.currency, abs(self.value))
 
     def __mul__(self, other: Float) -> Amount:
         return Amount(self.currency, self.value * other)

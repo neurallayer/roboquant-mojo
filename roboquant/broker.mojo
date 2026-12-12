@@ -58,7 +58,7 @@ struct SimBroker[T: CurrencyConverter](Broker):
     def __init__(
         out self,
         deposit: Amount = Amount(Currency.USD, 100_000),
-        tz_offset_seconds: Int = 0,
+        tz_offset: Duration = Duration(),
         fee_pct: Float = 0.0,
         var currency_converter: Self.T = NoConverter(),
     ):
@@ -67,7 +67,7 @@ struct SimBroker[T: CurrencyConverter](Broker):
         self.cash = Wallet(deposit)
         self.base_currency = deposit.currency
         self.order_id = 0
-        self.tz_offset = Duration()
+        self.tz_offset = tz_offset.copy()
         self.fee_pct = fee_pct
         self.converter = currency_converter^
 
@@ -203,7 +203,7 @@ struct SimBroker[T: CurrencyConverter](Broker):
                     )
           
                     if self.fee_pct != 0.0:
-                        var fee = trade.value() * self.fee_pct
+                        var fee = abs(trade.value()) * self.fee_pct
                         self.cash.withdraw(fee)
                         trade.pnl.value -= fee.value
  

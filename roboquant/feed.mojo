@@ -144,7 +144,6 @@ struct PriceItem(Copyable):
         return self.item.isa[T]()
 
 
-
 @fieldwise_init
 struct Event(Comparable, Copyable, Sized):
     var time: Timestamp
@@ -190,6 +189,3 @@ struct Event(Comparable, Copyable, Sized):
 
     def __gt__(self, other: Event) -> Bool:
         return self.time > other.time
-
-
-

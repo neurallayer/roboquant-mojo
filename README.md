@@ -70,7 +70,7 @@ and then run with `-I lib` on the module path.
 
 The `demo` task opens matplotlib windows; `perf` prints per-run equity and
 per-stage timings (`broker.sync`, `strategy.create_signals`,
-`trader.create_orders`, `broker.place_orders`, `journal.track`).
+`trader.create_orders`, `broker.place_orders`, `journal.record`).
 
 ## Quick start
 
@@ -152,7 +152,7 @@ sequenceDiagram
     R->>T: create_orders(signals, account, evt)
     T-->>R: List[Order]
     R->>B: place_orders(orders)
-    R->>J: track(account, evt, signals, orders)
+    R->>J: record(account, evt, signals, orders)
 ```
 
 Notes:
@@ -160,7 +160,7 @@ Notes:
 - The broker is synced **before** the strategy runs, so the strategy and trader
   always see the freshest account state.
 - Orders are placed but filled on the **next** `sync()` call, which mirrors how
-  real brokers behave. The `account` passed to `journal.track(...)` is the
+  real brokers behave. The `account` passed to `journal.record(...)` is the
   snapshot returned by `sync()` *before* this step's orders are placed; the
   orders are passed separately.
 - If a `Timeframe` is supplied, events before it are skipped, events outside it

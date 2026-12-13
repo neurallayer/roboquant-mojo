@@ -14,17 +14,17 @@ trait Journal:
     """Log and/or store the progress of a run.
     """
 
-    def track(mut self, account: Account, event: Event, signals: List[Signal], orders: List[Order]) -> None:
-        """Track the progress of a run by logging or storing the account, event, signals, and orders.
+    def record(mut self, account: Account, event: Event, signals: List[Signal], orders: List[Order]) -> None:
+        """Record the progress of a run by logging or storing the account, event, signals, and orders.
         This method is called after each event is processed during a run.
         """
         ...
 
 @fieldwise_init
 struct NoJournal(Journal):
-    """Journal that doesn't track anything."""
+    """Journal that doesn't record anything."""
 
-    def track(mut self, account: Account, event: Event, signals: List[Signal], orders: List[Order]) -> None:
+    def record(mut self, account: Account, event: Event, signals: List[Signal], orders: List[Order]) -> None:
         pass
 
 
@@ -78,7 +78,7 @@ struct EquityTracker[T: CurrencyConverter](Journal, Writable):
             return 0.0
         return (self.equity[len(self.equity) - 1] / self.equity[0]) - 1.0
         
-    def track(mut self, account: Account, event: Event, signals: List[Signal], orders: List[Order]) -> None:
+    def record(mut self, account: Account, event: Event, signals: List[Signal], orders: List[Order]) -> None:
         try:
             var amt = account.equity().convert_to(account.base_currency(), event.time, self.converter)
             self.equity.append(amt.value)
@@ -110,7 +110,7 @@ struct Printer(Journal, Writable, Defaultable):
         self.events = 0
         self.account = None
 
-    def track(mut self, account: Account, event: Event, signals: List[Signal], orders: List[Order]) -> None:
+    def record(mut self, account: Account, event: Event, signals: List[Signal], orders: List[Order]) -> None:
         self.events += 1
         self.fills += len(account.fills)
         self.items += len(event.market_data)
@@ -128,7 +128,7 @@ struct TradeTracker(Journal, Writable):
     def __init__(out self):
         self.fills = List[Fill](capacity=128)
 
-    def track(mut self, account: Account, event: Event, signals: List[Signal], orders: List[Order]) -> None:
+    def record(mut self, account: Account, event: Event, signals: List[Signal], orders: List[Order]) -> None:
         self.fills.extend(account.fills.copy())
 
     def pnl(self) -> Wallet:

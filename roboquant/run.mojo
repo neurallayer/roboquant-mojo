@@ -8,7 +8,6 @@ from .journal import Journal
 from std.time import perf_counter
 
 
-
 struct __Timer:
     var value: Float64
 
@@ -22,7 +21,6 @@ struct __Timer:
         var old_time = self.value
         self.value = perf_counter()
         return self.value - old_time
-
 
 
 def run(
@@ -56,8 +54,8 @@ def run(
             var account = broker.sync(evt)
             var signals = strategy.create_signals(evt)
             var orders = trader.create_orders(signals, account, evt)
-            broker.place_orders(orders)
-            journal.track(account, evt, signals, orders)
+            broker.submit(orders)
+            journal.record(account, evt, signals, orders)
         else:
             if evt.time > timeframe:
                 break
@@ -102,9 +100,9 @@ def measured_run(
             times[1] += timer.elapsed()
             var orders = trader.create_orders(signals, account, evt)
             times[2] += timer.elapsed()
-            broker.place_orders(orders)
+            broker.submit(orders)
             times[3] += timer.elapsed()
-            journal.track(account, evt, signals, orders)
+            journal.record(account, evt, signals, orders)
             times[4] += timer.elapsed()
         else:
             if evt.time > timeframe:
@@ -114,5 +112,5 @@ def measured_run(
         "strategy.create_signals": times[1],
         "trader.create_orders": times[2],
         "broker.place_orders": times[3],
-        "journal.track": times[4]
+        "journal.record": times[4]
     }

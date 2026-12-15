@@ -53,6 +53,7 @@ def csv_feed_parallel(
     dir_path: String,
     extension: String = ".csv",
     currency: Currency = Currency.USD,
+    num_workers: Optional[Int] = None 
 ) raises -> HistoricFeed:
     """Parse the CSV files in parallel."""
 
@@ -77,7 +78,8 @@ def csv_feed_parallel(
             all_result.append(CSVResult(filename, symbol, result^))
 
     # parse all files and wait for all to be done.
-    parallelize(__parse, len(all_entries), min(len(all_entries), 64))
+    var workers = num_workers.value() if num_workers else min(len(all_entries), 64)
+    parallelize(__parse, len(all_entries), workers)
 
     for result in all_result:
         var asset = Asset.Stock(result.symbol, currency)

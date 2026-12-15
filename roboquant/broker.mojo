@@ -93,9 +93,9 @@ struct SimBroker[T: CurrencyConverter](Broker):
         for i in range(len(self.orders)):
             if self.orders[i].id == id:
                 if case .Some(size) = size:
-                    self.orders[i].order.size = size
+                    self.orders[i].size = size
                 if case .Some(limit) = limit:
-                    self.orders[i].order.limit = limit
+                    self.orders[i].limit = limit
                 return True
         return False
 
@@ -107,13 +107,13 @@ struct SimBroker[T: CurrencyConverter](Broker):
         return False
 
     def __has_expired(self, ticket: Order, time: Timestamp) -> Bool:
-        match ticket.order.tif:
+        match ticket.tif:
             case TIF.GTC:
                 return False
             case TIF.DAY:
                 return not time.same_day(ticket.time.value(), self.tz_offset)
             case _:
-                logger.error("Unknown TIF:", ticket.order.tif)
+                logger.error("Unknown TIF:", ticket.tif)
                 return False
 
     def __close_position(mut self, pos: Position):
@@ -184,8 +184,7 @@ struct SimBroker[T: CurrencyConverter](Broker):
             elif self.__has_expired(ticket, event.time):
                 continue
 
-            ref order = ticket.order
-            if case .Some(price) = event.get_price(order.asset):
+            if case .Some(price) = event.get_price(ticket.asset):
                 if ticket.is_executable(price):
                     # SimBroker fills the entire remaining size (all-or-nothing).
                     # `executed` (== `ticket.remaining()`) is the change applied to
@@ -194,11 +193,11 @@ struct SimBroker[T: CurrencyConverter](Broker):
                     # `executed` here only because `ticket.fill` starts at 0.)
                     var executed = ticket.remaining()
                     var pnl = self.__update_position(
-                        order.asset.copy(), executed, price
+                        ticket.asset.copy(), executed, price
                     )
                   
                     var execution = Execution(
-                        order.asset, executed, price, pnl, event.time
+                        ticket.asset, executed, price, pnl, event.time
                     )
           
                     if self.fee_pct != 0.0:

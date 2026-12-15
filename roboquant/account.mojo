@@ -106,36 +106,82 @@ struct Order(Equatable & Hashable & Copyable):
     """
     An Order represents an order that has been submitted to the market. It contains information about
     the order's status, including its unique identifier, the amount filled, and the time of execution.
+
+    Attributes:
+        id: A unique identifier for the order.
+        asset: The underlying asset of the order.
+        size: The size of the order.
+        limit: Optionally a limit price for the order. If not set, the order is handled as a market order.
+        tif: Time In Force, which specifies how long the order remains active before it is executed or expires.
+        info: Arbitrary info included in the order. Typically only used by a broker implementation.
+        fill: The size of the order that has been filled.
+        time: The time the order was first submitted.
     """
 
     var id: String
+    var asset: Asset
+    var size: Size
+    var limit: Optional[Float]
+    var tif: TIF
+    var info: Info
     var fill: Size
     var time: Optional[Timestamp]
-    var order: OrderInstruction
 
-    def __init__(out self, id: String, var order: OrderInstruction):
-        """Initialize an Order with a unique identifier and the associated OrderInstruction.
-        
+    def __init__(
+        out self,
+        id: String,
+        asset: Asset,
+        size: Size,
+        limit: Optional[Float] = None,
+        tif: TIF = TIF.GTC,
+        var info: Info = Info(),
+    ):
+        """Initialize an Order with a unique identifier and the order details.
+
         Args:
-            id: A unique identifier for the order ticket.
-            order: The OrderInstruction associated with this ticket.
+            id: A unique identifier for the order.
+            asset: The underlying asset of the order.
+            size: The size of the order.
+            limit: Optionally a limit price for the order. If not set, the order is a market order.
+            tif: Time In Force, either DAY or GTC.
+            info: Additional info included in the order.
         """
         self.id = id
-        self.fill = 0
+        self.asset = asset
+        self.size = size
+        self.limit = limit
+        self.tif = tif
+        self.info = info^
+        self.fill = Size()
         self.time = None
-        self.order = order^
+
+    def __init__(out self, id: String, order: OrderInstruction):
+        """Initialize an Order from an OrderInstruction.
+
+        Args:
+            id: A unique identifier for the order.
+            order: The OrderInstruction whose fields are used to initialize this order.
+        """
+        self.id = id
+        self.asset = order.asset
+        self.size = order.size
+        self.limit = order.limit
+        self.tif = order.tif
+        self.info = order.info.copy()
+        self.fill = Size()
+        self.time = None
 
     def is_buy(self) -> Bool:
         """
         True if this is a BUY order, False otherwise.
         """
-        return self.order.size > 0
+        return self.size > 0
 
     def is_sell(self) -> Bool:
         """
         True if this is a SELL order, False otherwise.
         """
-        return self.order.size < 0
+        return self.size < 0
 
     def __eq__(self, other: Order) -> Bool :
         return self.id == other.id
@@ -146,16 +192,16 @@ struct Order(Equatable & Hashable & Copyable):
     def remaining(self) -> Size:
         """Return the remaining size of the order that has not been filled yet."""
         try:
-            return self.order.size - self.fill
+            return self.size - self.fill
         except:
             abort("Error calculating remaining size of the order.")
 
     def remaining_value(self, price: Float) -> Amount:
         """Return the remaining value of the order that has not been filled yet."""
-        if self.order.limit:
-            return self.order.asset.value(self.remaining(), self.order.limit.value())
+        if self.limit:
+            return self.asset.value(self.remaining(), self.limit.value())
         else:
-            return self.order.asset.value(self.remaining(), price)
+            return self.asset.value(self.remaining(), price)
 
     def cancel(self) -> CancelInstruction:
         """Create a cancellation order for this order."""
@@ -186,10 +232,10 @@ struct Order(Equatable & Hashable & Copyable):
         Returns:
             True if the order can be executed at the given price, False otherwise.
         """
-        if self.order.limit is None:
+        if self.limit is None:
             return True
         
-        var limit = self.order.limit.value()
+        var limit = self.limit.value()
         return price <= limit if self.is_buy() else price >= limit
 
 
@@ -274,7 +320,7 @@ struct Account(Writable, Copyable):
             True if there are one or more orders for the provided asset, False otherwise.
         """
         for ticket in self.orders:
-            if ticket.order.asset == asset:
+            if ticket.asset == asset:
                 return True
         return False
 
@@ -309,8 +355,8 @@ struct Account(Writable, Copyable):
             writer.write("none")
  
         writer.write("\norders      : ")
-        for ticket in self.orders:
-            writer.write(ticket.order.size, "@", ticket.order.asset.symbol(), " ") 
+        for order in self.orders:
+            writer.write(order.size, "@", order.asset.symbol(), " ") 
         else:
             writer.write("none")
 

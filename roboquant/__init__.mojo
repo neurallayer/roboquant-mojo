@@ -17,7 +17,7 @@ from .trader import Trader, FlexTrader
 from .broker import Broker, SimBroker 
 
 from .account import Account, Position, Size, Fill, OrderTicket
-from .order import Order
+from .order import Instruction
 from .time import Timeframe, Timestamp, Duration, UTCDateTime 
 
 from .money import Currency, Amount, Wallet, load_ecb_exchange_rates

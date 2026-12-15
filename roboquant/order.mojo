@@ -89,10 +89,10 @@ struct ModifyOrder(Copyable, Writable):
 comptime OrderVariant = Variant[NewOrder, CancelOrder, ModifyOrder]
 
 @fieldwise_init
-struct Order(Copyable & Writable):
+struct Instruction(Copyable & Writable):
     """
-    An order can be a new order, a cancel order, or a modify order. 
-    This struct acts as a wrapper around the different order types, allowing for a unified interface to handle various order operations.
+    An instruction can be a new order, a cancel order, or a modify order.
+    This struct acts as a wrapper around the different instruction types, allowing for a unified interface to handle various order operations.
 
     Attributes:
         variant: The underlying order variant, which can be a NewOrder, CancelOrder, or ModifyOrder.
@@ -110,7 +110,7 @@ struct Order(Copyable & Writable):
             tif: Time In Force, either DAY or GTC. Defaults to GTC.
 
         Returns:
-            An Order instance representing the market order.
+            An Instruction instance representing the market order.
         """
         return Self(NewOrder(asset, size, None, tif))
 
@@ -125,7 +125,7 @@ struct Order(Copyable & Writable):
             tif: Time In Force, either DAY or GTC. Defaults to GTC.
 
         Returns:
-            An Order instance representing the limit order.
+            An Instruction instance representing the limit order.
         """
         return Self(NewOrder(asset, size, limit, tif))
 
@@ -141,4 +141,3 @@ struct Order(Copyable & Writable):
 
     def isa[T: AnyType](self) -> Bool:
         return self.variant.isa[T]()
-

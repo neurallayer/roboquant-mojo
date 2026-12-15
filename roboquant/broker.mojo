@@ -1,6 +1,6 @@
 from .order import (
     NewOrder,
-    Order,
+    Instruction,
     TIF,
     Size,
     CancelOrder,
@@ -32,7 +32,7 @@ trait Broker:
     Brokers are not copyable, since they typically hold connections
     to a real brokers API end-points."""
 
-    def submit(mut self, orders: List[Order]) -> None:
+    def submit(mut self, orders: List[Instruction]) -> None:
         """Submit zero or more orders at the broker."""
         ...
 
@@ -70,7 +70,7 @@ struct SimBroker[T: CurrencyConverter](Broker):
         self.fee_pct = fee_pct
         self.converter = currency_converter^
 
-    def submit(mut self, orders: List[Order]) -> None:
+    def submit(mut self, orders: List[Instruction]) -> None:
         for order in orders:
             ref variant = order.variant
 

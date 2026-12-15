@@ -1,7 +1,7 @@
 from .money import Currency, Wallet, Amount
 from .time import Timestamp
 from .asset import Asset
-from .order import Order, NewOrder, TIF, Info
+from .order import Instruction, NewOrder, TIF, Info
 from .common import Size, Float
 from std.os import abort
 from .order import ModifyOrder, CancelOrder
@@ -88,7 +88,7 @@ struct Position(Copyable, Writable):
         """The unrealized Profit and Loss amount by this position."""
         return self.asset.value(self.size, self.mkt_price - self.avg_price)
 
-    def close_with_order(self, limit: Optional[Float] = None, tif: TIF = TIF.GTC) -> Order:
+    def close_with_order(self, limit: Optional[Float] = None, tif: TIF = TIF.GTC) -> Instruction:
         """Create an order to close this position. If a limit price is provided, the order will be a limit order, otherwise a market order.
 
         Args:
@@ -96,9 +96,9 @@ struct Position(Copyable, Writable):
             tif: The time in force for the order.
 
         Returns:
-            An Order instance representing the order to close this position.
+            An Instruction instance representing the order to close this position.
         """
-        return Order(NewOrder(self.asset, -self.size, limit ,tif, self.info.copy()))    
+        return Instruction(NewOrder(self.asset, -self.size, limit ,tif, self.info.copy()))
 
 
 
@@ -322,7 +322,7 @@ struct Account(Writable, Copyable):
 
         writer.write("\n")
 
-    def close_with_orders(self, asset: Asset, limit: Optional[Float] = None, tif: TIF = TIF.GTC) -> List[Order]:
+    def close_with_orders(self, asset: Asset, limit: Optional[Float] = None, tif: TIF = TIF.GTC) -> List[Instruction]:
         """Create orders to close all open positions for the provided asset.
         If a limit price is provided, the orders will be limit orders, otherwise market orders.
         
@@ -334,7 +334,7 @@ struct Account(Writable, Copyable):
         Returns:
             A list of orders to close all open positions for the provided asset.
         """
-        var result = List[Order]()
+        var result = List[Instruction]()
         for pos in self.positions:
             if pos.asset == asset:
                 result.append(pos.close_with_order(limit, tif))

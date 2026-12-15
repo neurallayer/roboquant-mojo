@@ -17,7 +17,7 @@ a **broker** and a **journal**.
 flowchart LR
     F[Feed] -->|Event| S[Strategy]
     S -->|"List[Signal]"| T[Trader]
-    T -->|"List[Order]"| B[Broker]
+    T -->|"List[Instruction]"| B[Broker]
     B -->|"Account"| J[Journal]
 ```
 
@@ -118,7 +118,7 @@ The design is built around traits, one per responsibility:
 | Trait               | File                      | Responsibility                                             |
 | ------------------- | ------------------------- | ---------------------------------------------------------- |
 | `Strategy`          | `roboquant/strategy.mojo` | Turn an `Event` into a list of `Signal`s                   |
-| `Trader`            | `roboquant/trader.mojo`   | Turn `Signal`s + `Account` into a list of `Order`s         |
+| `Trader`            | `roboquant/trader.mojo`   | Turn `Signal`s + `Account` into a list of `Instruction`s   |
 | `Broker`            | `roboquant/broker.mojo`   | Execute orders and report the updated `Account`            |
 | `Journal`           | `roboquant/journal.mojo`  | Observe (and optionally persist) what happened             |
 | `CurrencyConverter` | `roboquant/money.mojo`    | Convert `Amount`s / `Wallet`s between currencies over time |
@@ -150,7 +150,7 @@ sequenceDiagram
     R->>S: create_signals(evt)
     S-->>R: List[Signal]
     R->>T: create_orders(signals, account, evt)
-    T-->>R: List[Order]
+    T-->>R: List[Instruction]
     R->>B: place_orders(orders)
     R->>J: record(account, evt, signals, orders)
 ```

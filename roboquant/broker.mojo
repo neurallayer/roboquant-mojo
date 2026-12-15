@@ -1,10 +1,10 @@
 from .order import (
-    NewOrder,
+    OrderInstruction,
     Instruction,
     TIF,
     Size,
-    CancelOrder,
-    ModifyOrder,
+    CancelInstruction,
+    ModifyInstruction,
 )
 from .common import Float, float_from_size
 from .account import Account, Position, Fill, Order
@@ -74,16 +74,16 @@ struct SimBroker[T: CurrencyConverter](Broker):
         for order in orders:
             ref variant = order.variant
 
-            if variant.isa[NewOrder]():
+            if variant.isa[OrderInstruction]():
                 self.order_id += 1
                 var id = String(self.order_id)
-                self.orders.append(Order(id, variant[NewOrder].copy()))
-            elif variant.isa[CancelOrder]():
-                ref id = variant[CancelOrder].id
+                self.orders.append(Order(id, variant[OrderInstruction].copy()))
+            elif variant.isa[CancelInstruction]():
+                ref id = variant[CancelInstruction].id
                 if not self.__remove_order(id):
                     logger.warning("Couldn't find cancelled order")
             else:
-                ref mo = variant[ModifyOrder]
+                ref mo = variant[ModifyInstruction]
                 if not self.__modify_order(mo.id, mo.size, mo.limit):
                     logger.warning("Couldn't find modify order")
 

@@ -1,7 +1,7 @@
 from .strategy import Signal
 from .account import Account
 from .common import Float, Size
-from .order import Instruction, NewOrder
+from .order import Instruction, OrderInstruction
 from .feed import Event
 from .money import Amount, CurrencyConverter, NoConverter
 from .time import Timestamp

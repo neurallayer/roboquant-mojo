@@ -1,10 +1,10 @@
 from .money import Currency, Wallet, Amount
 from .time import Timestamp
 from .asset import Asset
-from .order import Instruction, NewOrder, TIF, Info
+from .order import Instruction, OrderInstruction, TIF, Info
 from .common import Size, Float
 from std.os import abort
-from .order import ModifyOrder, CancelOrder
+from .order import ModifyInstruction, CancelInstruction
 from std.hash import Hasher
 
 
@@ -98,7 +98,7 @@ struct Position(Copyable, Writable):
         Returns:
             An Instruction instance representing the order to close this position.
         """
-        return Instruction(NewOrder(self.asset, -self.size, limit ,tif, self.info.copy()))
+        return Instruction(OrderInstruction(self.asset, -self.size, limit ,tif, self.info.copy()))
 
 
 
@@ -111,14 +111,14 @@ struct Order(Equatable & Hashable & Copyable):
     var id: String
     var fill: Size
     var time: Optional[Timestamp]
-    var order: NewOrder
+    var order: OrderInstruction
 
-    def __init__(out self, id: String, var order: NewOrder):
-        """Initialize an Order with a unique identifier and the associated NewOrder.
+    def __init__(out self, id: String, var order: OrderInstruction):
+        """Initialize an Order with a unique identifier and the associated OrderInstruction.
         
         Args:
             id: A unique identifier for the order ticket.
-            order: The NewOrder associated with this ticket.
+            order: The OrderInstruction associated with this ticket.
         """
         self.id = id
         self.fill = 0
@@ -157,14 +157,14 @@ struct Order(Equatable & Hashable & Copyable):
         else:
             return self.order.asset.value(self.remaining(), price)
 
-    def cancel(self) -> CancelOrder:
+    def cancel(self) -> CancelInstruction:
         """Create a cancellation order for this order."""
-        return CancelOrder(self.id)
+        return CancelInstruction(self.id)
 
-    def modify(self, size: Optional[Size], limit: Optional[Float]) -> ModifyOrder:
+    def modify(self, size: Optional[Size], limit: Optional[Float]) -> ModifyInstruction:
         """Create a modify order. You can modify the size and/or limit of an existing order.
         If a value is not provided, the existing value will be retained. This doesn't change the original order,
-        but creates a new ModifyOrder instance that can be submitted to the broker.
+        but creates a new ModifyInstruction instance that can be submitted to the broker.
 
         Args:
             size: The new size for the order. If None, the existing size will be retained.
@@ -173,7 +173,7 @@ struct Order(Equatable & Hashable & Copyable):
         Returns:
             A modify Order instance with the modified size and/or limit.
         """    
-        return ModifyOrder(self.id, size, limit)
+        return ModifyInstruction(self.id, size, limit)
 
     
     def is_executable(self, price: Float) -> Bool:

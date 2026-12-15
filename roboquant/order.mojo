@@ -37,7 +37,7 @@ struct TIF(ImplicitlyCopyable, Writable, Equatable):
         else:
             writer.write("Unknown TIF")
 
-struct NewOrder(Copyable, Writable):
+struct OrderInstruction(Copyable, Writable):
     """
     A new order represents a request to buy or sell a specific asset in the market.
 
@@ -75,18 +75,18 @@ struct NewOrder(Copyable, Writable):
         self.info = info^
 
 @fieldwise_init
-struct CancelOrder(Copyable, Writable):
+struct CancelInstruction(Copyable, Writable):
     """Cancel an existing order."""
     var id: String
 
 @fieldwise_init
-struct ModifyOrder(Copyable, Writable):
+struct ModifyInstruction(Copyable, Writable):
     var id: String
     var size: Optional[Size]
     var limit: Optional[Float]
 
 
-comptime OrderVariant = Variant[NewOrder, CancelOrder, ModifyOrder]
+comptime OrderVariant = Variant[OrderInstruction, CancelInstruction, ModifyInstruction]
 
 @fieldwise_init
 struct Instruction(Copyable & Writable):
@@ -95,7 +95,7 @@ struct Instruction(Copyable & Writable):
     This struct acts as a wrapper around the different instruction types, allowing for a unified interface to handle various order operations.
 
     Attributes:
-        variant: The underlying order variant, which can be a NewOrder, CancelOrder, or ModifyOrder.
+        variant: The underlying order variant, which can be an OrderInstruction, CancelInstruction, or ModifyInstruction.
     """
 
     var variant : OrderVariant
@@ -112,7 +112,7 @@ struct Instruction(Copyable & Writable):
         Returns:
             An Instruction instance representing the market order.
         """
-        return Self(NewOrder(asset, size, None, tif))
+        return Self(OrderInstruction(asset, size, None, tif))
 
     @staticmethod
     def limit_order(asset: Asset, size: Size, limit: Float, tif: TIF = TIF.GTC) -> Self:
@@ -127,16 +127,16 @@ struct Instruction(Copyable & Writable):
         Returns:
             An Instruction instance representing the limit order.
         """
-        return Self(NewOrder(asset, size, limit, tif))
+        return Self(OrderInstruction(asset, size, limit, tif))
 
     def is_new_order(self) -> Bool:
-        return self.variant.isa[NewOrder]()
+        return self.variant.isa[OrderInstruction]()
 
-    def get_new_order(self) -> Optional[NewOrder]:
-        """Return the NewOrder variant if this order is a new order, otherwise return None."""
+    def get_new_order(self) -> Optional[OrderInstruction]:
+        """Return the OrderInstruction variant if this order is a new order, otherwise return None."""
 
         if self.is_new_order():
-            return self.variant[NewOrder].copy()
+            return self.variant[OrderInstruction].copy()
         return None
 
     def isa[T: AnyType](self) -> Bool:

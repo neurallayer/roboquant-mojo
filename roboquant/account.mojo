@@ -1,10 +1,10 @@
 from .money import Currency, Wallet, Amount
 from .time import Timestamp
 from .asset import Asset
-from .order import Instruction, OrderInstruction, TIF, Info
+from .instruction import Instruction, OrderInstruction, TIF, Info
 from .common import Size, Float
 from std.os import abort
-from .order import ModifyInstruction, CancelInstruction
+from .instruction import ModifyInstruction, CancelInstruction
 from std.hash import Hasher
 
 

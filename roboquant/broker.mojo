@@ -1,4 +1,4 @@
-from .order import (
+from .instruction import (
     OrderInstruction,
     Instruction,
     TIF,

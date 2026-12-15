@@ -2,7 +2,7 @@ from .account import Account, Fill
 from .common import Float
 from .feed import Event
 from .strategy import Signal
-from .order import Instruction
+from .instruction import Instruction
 from .money import Wallet, CurrencyConverter, NoConverter
 from std.time import perf_counter
 from .time import Timestamp, TimeSeries, Duration, Timeframe

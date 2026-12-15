@@ -2,13 +2,12 @@ from .order import (
     NewOrder,
     Order,
     TIF,
-    OrderTicket,
     Size,
     CancelOrder,
     ModifyOrder,
 )
 from .common import Float, float_from_size
-from .account import Account, Position, Fill
+from .account import Account, Position, Fill, OrderTicket
 from .money import (
     Wallet,
     Amount,

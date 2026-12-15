@@ -1,9 +1,11 @@
 from .money import Currency, Wallet, Amount
 from .time import Timestamp
 from .asset import Asset
-from .order import Order, OrderTicket, NewOrder, TIF, Info
+from .order import Order, NewOrder, TIF, Info
 from .common import Size, Float
 from std.os import abort
+from .order import ModifyOrder, CancelOrder
+from std.hash import Hasher
 
 
 @always_inline
@@ -97,6 +99,100 @@ struct Position(Copyable, Writable):
             An Order instance representing the order to close this position.
         """
         return Order(NewOrder(self.asset, -self.size, limit ,tif, self.info.copy()))    
+
+
+
+struct OrderTicket(Equatable & Hashable & Copyable):
+    """
+    An OrderTicket represents an order that has been submitted to the market. It contains information about
+    the order's status, including its unique identifier, the amount filled, and the time of execution.
+    """
+
+    var id: String
+    var fill: Size
+    var time: Optional[Timestamp]
+    var order: NewOrder
+
+    def __init__(out self, id: String, var order: NewOrder):
+        """Initialize an OrderTicket with a unique identifier and the associated NewOrder.
+        
+        Args:
+            id: A unique identifier for the order ticket.
+            order: The NewOrder associated with this ticket.
+        """
+        self.id = id
+        self.fill = 0
+        self.time = None
+        self.order = order^
+
+    def is_buy(self) -> Bool:
+        """
+        True if this is a BUY order, False otherwise.
+        """
+        return self.order.size > 0
+
+    def is_sell(self) -> Bool:
+        """
+        True if this is a SELL order, False otherwise.
+        """
+        return self.order.size < 0
+
+    def __eq__(self, other: OrderTicket) -> Bool :
+        return self.id == other.id
+
+    def __hash__[T: Hasher](self, mut hasher: T) -> None:
+        self.id.__hash__(hasher)
+    
+    def remaining(self) -> Size:
+        """Return the remaining size of the order that has not been filled yet."""
+        try:
+            return self.order.size - self.fill
+        except:
+            abort("Error calculating remaining size of the order.")
+
+    def remaining_value(self, price: Float) -> Amount:
+        """Return the remaining value of the order that has not been filled yet."""
+        if self.order.limit:
+            return self.order.asset.value(self.remaining(), self.order.limit.value())
+        else:
+            return self.order.asset.value(self.remaining(), price)
+
+    def cancel(self) -> CancelOrder:
+        """Create a cancellation order for this order."""
+        return CancelOrder(self.id)
+
+    def modify(self, size: Optional[Size], limit: Optional[Float]) -> ModifyOrder:
+        """Create a modify order. You can modify the size and/or limit of an existing order.
+        If a value is not provided, the existing value will be retained. This doesn't change the original order,
+        but creates a new ModifyOrder instance that can be submitted to the broker.
+
+        Args:
+            size: The new size for the order. If None, the existing size will be retained.
+            limit: The new limit price for the order. If None, the existing limit will be retained.
+
+        Returns:
+            A modify Order instance with the modified size and/or limit.
+        """    
+        return ModifyOrder(self.id, size, limit)
+
+    
+    def is_executable(self, price: Float) -> Bool:
+        """Will this order execute given the provided price. A market order will
+        always execute, a limit order only if the price is right.
+
+        Args:
+            price: The current market price to check against the order's limit.
+
+        Returns:
+            True if the order can be executed at the given price, False otherwise.
+        """
+        if self.order.limit is None:
+            return True
+        
+        var limit = self.order.limit.value()
+        return price <= limit if self.is_buy() else price >= limit
+
+
 
 
 @fieldwise_init

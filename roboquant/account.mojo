@@ -102,9 +102,9 @@ struct Position(Copyable, Writable):
 
 
 
-struct OrderTicket(Equatable & Hashable & Copyable):
+struct Order(Equatable & Hashable & Copyable):
     """
-    An OrderTicket represents an order that has been submitted to the market. It contains information about
+    An Order represents an order that has been submitted to the market. It contains information about
     the order's status, including its unique identifier, the amount filled, and the time of execution.
     """
 
@@ -114,7 +114,7 @@ struct OrderTicket(Equatable & Hashable & Copyable):
     var order: NewOrder
 
     def __init__(out self, id: String, var order: NewOrder):
-        """Initialize an OrderTicket with a unique identifier and the associated NewOrder.
+        """Initialize an Order with a unique identifier and the associated NewOrder.
         
         Args:
             id: A unique identifier for the order ticket.
@@ -137,7 +137,7 @@ struct OrderTicket(Equatable & Hashable & Copyable):
         """
         return self.order.size < 0
 
-    def __eq__(self, other: OrderTicket) -> Bool :
+    def __eq__(self, other: Order) -> Bool :
         return self.id == other.id
 
     def __hash__[T: Hasher](self, mut hasher: T) -> None:
@@ -211,7 +211,7 @@ struct Account(Writable, Copyable):
 
     var last_update: Timestamp
     var positions: List[Position]
-    var orders: List[OrderTicket]
+    var orders: List[Order]
     var buying_power: Amount
     var cash: Wallet
     var fills: List[Fill]

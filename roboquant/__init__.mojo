@@ -16,7 +16,7 @@ from .run import run
 from .trader import Trader, FlexTrader
 from .broker import Broker, SimBroker 
 
-from .account import Account, Position, Size, Fill, OrderTicket
+from .account import Account, Position, Size, Fill, Order
 from .order import Instruction
 from .time import Timeframe, Timestamp, Duration, UTCDateTime 
 

@@ -7,7 +7,7 @@ from .order import (
     ModifyOrder,
 )
 from .common import Float, float_from_size
-from .account import Account, Position, Fill, OrderTicket
+from .account import Account, Position, Fill, Order
 from .money import (
     Wallet,
     Amount,
@@ -45,7 +45,7 @@ struct SimBroker[T: CurrencyConverter](Broker):
     """A simulated broker that tracks positions and a virtual cash wallet
     while simulating a market place."""
 
-    var orders: List[OrderTicket]
+    var orders: List[Order]
     var positions: Dict[Asset, Position]
     var cash: Wallet
     var base_currency: Currency
@@ -77,7 +77,7 @@ struct SimBroker[T: CurrencyConverter](Broker):
             if variant.isa[NewOrder]():
                 self.order_id += 1
                 var id = String(self.order_id)
-                self.orders.append(OrderTicket(id, variant[NewOrder].copy()))
+                self.orders.append(Order(id, variant[NewOrder].copy()))
             elif variant.isa[CancelOrder]():
                 ref id = variant[CancelOrder].id
                 if not self.__remove_order(id):
@@ -106,7 +106,7 @@ struct SimBroker[T: CurrencyConverter](Broker):
                 return True
         return False
 
-    def __has_expired(self, ticket: OrderTicket, time: Timestamp) -> Bool:
+    def __has_expired(self, ticket: Order, time: Timestamp) -> Bool:
         match ticket.order.tif:
             case TIF.GTC:
                 return False
@@ -173,7 +173,7 @@ struct SimBroker[T: CurrencyConverter](Broker):
             return []
 
         var fills = List[Fill]()
-        var orders = List[OrderTicket]()
+        var orders = List[Order]()
 
         for ref ticket in self.orders:
             if ticket.remaining().is_zero():

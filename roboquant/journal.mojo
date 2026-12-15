@@ -1,4 +1,4 @@
-from .account import Account, Fill
+from .account import Account, Execution
 from .common import Float
 from .feed import Event
 from .strategy import Signal
@@ -112,7 +112,7 @@ struct Printer(Journal, Writable, Defaultable):
 
     def record(mut self, account: Account, event: Event, signals: List[Signal], orders: List[Instruction]) -> None:
         self.events += 1
-        self.fills += len(account.fills)
+        self.fills += len(account.executions)
         self.items += len(event.market_data)
         self.signals += len(signals)
         self.orders += len(orders)
@@ -123,13 +123,13 @@ struct Printer(Journal, Writable, Defaultable):
 struct TradeTracker(Journal, Writable):
     """Tracks all the fills that are executed during a run."""
 
-    var fills: List[Fill]
+    var fills: List[Execution]
 
     def __init__(out self):
-        self.fills = List[Fill](capacity=128)
+        self.fills = List[Execution](capacity=128)
 
     def record(mut self, account: Account, event: Event, signals: List[Signal], orders: List[Instruction]) -> None:
-        self.fills.extend(account.fills.copy())
+        self.fills.extend(account.executions.copy())
 
     def pnl(self) -> Wallet:
         var result = Wallet()

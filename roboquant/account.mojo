@@ -17,8 +17,8 @@ def sum[T:Deinitable, //, f: def(T) thin -> Amount](list: List[T]) -> Wallet:
 
 
 @fieldwise_init
-struct Fill(Copyable, Writable):
-    """Represents a single fill with an asset, size, price, and realized PnL value.
+struct Execution(Copyable, Writable):
+    """Represents a single execution with an asset, size, price, and realized PnL value.
 
     Attributes:
         asset: The underlying asset of the trade.
@@ -206,7 +206,7 @@ struct Account(Writable, Copyable):
         orders: A list of open orders in the account.
         buying_power: The available buying power in the account.
         cash: The cash balance in the account.
-        fills: A list of executed fills during the last step.
+        executions: A list of executions during the last step.
     """
 
     var last_update: Timestamp
@@ -214,7 +214,7 @@ struct Account(Writable, Copyable):
     var orders: List[Order]
     var buying_power: Amount
     var cash: Wallet
-    var fills: List[Fill]
+    var executions: List[Execution]
 
     def base_currency(self) -> Currency:
         """Return the base currency of the account."""
@@ -289,7 +289,7 @@ struct Account(Writable, Copyable):
         """The realized Profit & Loss made by executed fills.
         Note that these are only the fills since the last sync.
         """
-        return sum[lambda (t: Fill) -> Amount : t.pnl](self.fills)
+        return sum[lambda (t: Execution) -> Amount : t.pnl](self.executions)
 
     def equity(self) -> Wallet:
         """The total equity of the account, which is the sum of cash and
@@ -315,7 +315,7 @@ struct Account(Writable, Copyable):
             writer.write("none")
 
         writer.write("\ntrades      : ")
-        for fill in self.fills:
+        for fill in self.executions:
             writer.write(fill.size, "@", fill.asset.symbol(), " ") 
         else:
             writer.write("none")

@@ -7,7 +7,7 @@ from .instruction import (
     ModifyInstruction,
 )
 from .common import Float, float_from_size
-from .account import Account, Position, Fill, Order
+from .account import Account, Position, Execution, Order
 from .money import (
     Wallet,
     Amount,
@@ -168,11 +168,11 @@ struct SimBroker[T: CurrencyConverter](Broker):
 
         return pnl
 
-    def __process_orders(mut self, ref event: Event) raises -> List[Fill]:
+    def __process_orders(mut self, ref event: Event) raises -> List[Execution]:
         if not self.orders:
             return []
 
-        var fills = List[Fill]()
+        var executions = List[Execution]()
         var orders = List[Order]()
 
         for ref ticket in self.orders:
@@ -189,7 +189,7 @@ struct SimBroker[T: CurrencyConverter](Broker):
                 if ticket.is_executable(price):
                     # SimBroker fills the entire remaining size (all-or-nothing).
                     # `executed` (== `ticket.remaining()`) is the change applied to
-                    # the position AND recorded on the `Fill` AND used for cash
+                    # the position AND recorded on the `Execution` AND used for cash
                     # AND added to `ticket.fill`. (`order.size` happens to equal
                     # `executed` here only because `ticket.fill` starts at 0.)
                     var executed = ticket.remaining()
@@ -197,17 +197,17 @@ struct SimBroker[T: CurrencyConverter](Broker):
                         order.asset.copy(), executed, price
                     )
                   
-                    var trade = Fill(
+                    var execution = Execution(
                         order.asset, executed, price, pnl, event.time
                     )
           
                     if self.fee_pct != 0.0:
-                        var fee = abs(trade.value()) * self.fee_pct
+                        var fee = abs(execution.value()) * self.fee_pct
                         self.cash.withdraw(fee)
-                        trade.pnl.value -= fee.value
+                        execution.pnl.value -= fee.value
  
-                    self.cash.withdraw(trade.value())
-                    fills.append(trade^)
+                    self.cash.withdraw(execution.value())
+                    executions.append(execution^)
                     # 1.17: actually record the fill so `remaining()` reflects it.
                     ticket.fill += executed
                     # ticket is now fully filled -> drop it (not re-queued)
@@ -216,7 +216,7 @@ struct SimBroker[T: CurrencyConverter](Broker):
             orders.append(ticket.copy())
 
         self.orders = orders^
-        return fills^
+        return executions^
 
     def __exposure_short_positions(self) -> Wallet:
         var result = Wallet()
@@ -230,7 +230,7 @@ struct SimBroker[T: CurrencyConverter](Broker):
     def sync(mut self, event: Event) -> Account:
         try:
             # process the open orders
-            var fills = self.__process_orders(event)
+            var executions = self.__process_orders(event)
 
             # update the market price of the positions based on the latest prices from the event
             for ref pos in self.positions.values():
@@ -248,7 +248,7 @@ struct SimBroker[T: CurrencyConverter](Broker):
                 orders=self.orders.copy(),
                 buying_power=bp_amt,
                 cash=self.cash.copy(),
-                fills=fills^,
+                executions=executions^,
             )
         except e:
             abort(String(e))

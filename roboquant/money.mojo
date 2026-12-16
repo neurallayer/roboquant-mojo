@@ -271,9 +271,6 @@ struct Amount(Equatable, ImplicitlyCopyable, Roundable, Writable, Absable, Trivi
     def __add__(self, other: Amount) -> Wallet:
         return Wallet(self, other)
 
-    def abs(self, value: Amount) -> Amount:
-        return Amount(self.currency, abs(self.value))
-
     def __mul__(self, other: Float) -> Amount:
         return Amount(self.currency, self.value * other)
 

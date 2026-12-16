@@ -52,8 +52,8 @@ def run(
     for evt in feed.play(timeframe):
         if evt.time in timeframe:
             var account = broker.sync(evt)
-            var signals = strategy.create_signals(evt)
-            var orders = trader.create_orders(signals, account, evt)
+            var signals = strategy.eval(evt)
+            var orders = trader.plan(signals, account, evt)
             broker.submit(orders)
             journal.record(account, evt, signals, orders)
         else:
@@ -96,9 +96,9 @@ def measured_run(
             _ = timer.elapsed()
             var account = broker.sync(evt)
             times[0] += timer.elapsed()
-            var signals = strategy.create_signals(evt)
+            var signals = strategy.eval(evt)
             times[1] += timer.elapsed()
-            var orders = trader.create_orders(signals, account, evt)
+            var orders = trader.plan(signals, account, evt)
             times[2] += timer.elapsed()
             broker.submit(orders)
             times[3] += timer.elapsed()
@@ -109,8 +109,8 @@ def measured_run(
                 break
     return {
         "broker.sync" : times[0],
-        "strategy.create_signals": times[1],
-        "trader.create_orders": times[2],
+        "strategy.eval": times[1],
+        "trader.plan": times[2],
         "broker.place_orders": times[3],
         "journal.record": times[4]
     }

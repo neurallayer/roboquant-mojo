@@ -69,7 +69,7 @@ struct Signal(Copyable, Writable):
 trait Strategy:
     """
     A Strategy is responsible for creating trading signals based on market data events.
-    This trait defines the only mandatory `create_signals` method for a Strategy.
+    This trait defines the only mandatory `eval` method for a Strategy.
 
     Example
     =======
@@ -78,7 +78,7 @@ trait Strategy:
     a closing price above 100.0 can be implemented as follows: 
     ```mojo
     struct MyStrategy(Strategy):
-        def create_signals(mut self, event: Event) -> List[Signal]:
+        def eval(mut self, event: Event) -> List[Signal]:
             var signals: List[Signal] = []
             for item in event.items.items():
                 ref price = item.value.get_price("CLOSE")
@@ -89,7 +89,7 @@ trait Strategy:
     ```
     """
 
-    def create_signals(mut self, event: Event) -> List[Signal]:
+    def eval(mut self, event: Event) -> List[Signal]:
         """
         Strategies should implement this method and based on the event generate
         zero or more signals.
@@ -131,7 +131,7 @@ trait PricingStrategy(Strategy):
         Structs can overwrite this method to return a different price type."""
         return "DEFAULT"
 
-    def create_signals(mut self, event: Event) -> List[Signal]:
+    def eval(mut self, event: Event) -> List[Signal]:
         var signals: List[Signal] = []
         var type = self.get_price_type()
         for item in event.market_data.items():
@@ -153,7 +153,7 @@ trait PricingStrategy(Strategy):
 
 trait CandleStrategy(Strategy):
 
-    def create_signals(mut self, event: Event) -> List[Signal]:
+    def eval(mut self, event: Event) -> List[Signal]:
         var signals: List[Signal] = []
         for item in event.market_data.items():
             ref price = item.value.item

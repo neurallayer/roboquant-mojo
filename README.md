@@ -69,8 +69,8 @@ and then run with `-I lib` on the module path.
 | `pixi run profile`     | Same as `perf`, but compiled with debug info for profiling.                                           |
 
 The `demo` task opens matplotlib windows; `perf` prints per-run equity and
-per-stage timings (`broker.sync`, `strategy.create_signals`,
-`trader.create_orders`, `broker.place_orders`, `journal.record`).
+per-stage timings (`broker.sync`, `strategy.eval`,
+`trader.plan`, `broker.place_orders`, `journal.record`).
 
 ## Quick start
 
@@ -147,9 +147,9 @@ sequenceDiagram
 
     R->>F: next Event
     R->>B: sync(evt) → Account
-    R->>S: create_signals(evt)
+    R->>S: eval(evt)
     S-->>R: List[Signal]
-    R->>T: create_orders(signals, account, evt)
+    R->>T: plan(signals, account, evt)
     T-->>R: List[Instruction]
     R->>B: place_orders(orders)
     R->>J: record(account, evt, signals, orders)

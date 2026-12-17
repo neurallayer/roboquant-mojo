@@ -3,12 +3,8 @@ to generate a random walk feed, run a trading strategy, and plot the results
 using matplotlib."""
 
 from std.time import perf_counter
-from roboquant.feed import random_walk
-from roboquant.trader import FlexTrader
-from roboquant.broker import SimBroker
+from roboquant import random_walk, FlexTrader, SimBroker, Timeframe, Duration, run
 from roboquant.journal import EquityTracker
-from roboquant.time import Timeframe, Duration
-from roboquant.run import run
 from roboquant.strategy import EMACrossOver
 from std.math import round
 from std.python import Python, PythonObject

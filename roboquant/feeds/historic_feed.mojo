@@ -83,3 +83,4 @@ struct HistoricFeed:
                 tl.append(evt.time)
                 prices.append(price)
         return TimeSeries.univariate(asset.symbol().to_string(), tl^, prices^)
+

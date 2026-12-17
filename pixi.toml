@@ -13,6 +13,7 @@ basic = { cmd = "pixi run mojo -I lib examples/basic_run.mojo", depends-on = ["p
 
 perf = { cmd = "pixi run mojo -I lib tests/test_run.mojo", depends-on = ["precompile"]}
 perf2 = { cmd = "pixi run mojo -I lib tests/test_csv.mojo", depends-on = ["precompile"]}
+parallel = { cmd = "pixi run mojo -I lib tests/test_perf.mojo", depends-on = ["precompile"]}
 
 test_all = { cmd = "pixi run mojo -I lib tests/test_all.mojo", depends-on = ["precompile"]}
 

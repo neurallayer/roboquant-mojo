@@ -126,7 +126,7 @@ struct SimBroker[T: CurrencyConverter](Broker):
         mut self, asset: Asset, fill: Size, price: Float
     ) raises -> Amount:
         """update position based on a fill and return the realized pnl"""
-        if fill.is_zero():
+        if fill == 0:
             return Amount(asset.currency(), 0.0)
 
         var pos = self.positions.get(asset, Position.zero(asset))
@@ -176,7 +176,7 @@ struct SimBroker[T: CurrencyConverter](Broker):
         var orders = List[Order]()
 
         for ref ticket in self.orders:
-            if ticket.remaining().is_zero():
+            if ticket.remaining() == 0:
                 continue
 
             if not ticket.time:

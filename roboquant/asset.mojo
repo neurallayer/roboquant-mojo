@@ -75,17 +75,17 @@ struct Asset(ImplicitlyCopyable, Writable, KeyElement, Equatable, Hashable):
     def Stock(symbol: Symbol, currency: Currency) -> Asset:
         """Create a new Stock with the provided symbol and currency.
         The contract size is set to 1 by default."""
-        var data = __AssetData(symbol, currency, AssetType.STOCK, Size.one())
+        var data = __AssetData(symbol, currency, AssetType.STOCK, 1)
         return Asset(ArcPointer(data^))
 
     @staticmethod
-    def Forex(symbol: Symbol, currency: Currency, contract_size: Size = Size.one()) -> Asset:
+    def Forex(symbol: Symbol, currency: Currency, contract_size: Size = 1) -> Asset:
         """Create a new Forex with the provided symbol and currency."""
         var data = __AssetData(symbol, currency, AssetType.FOREX, contract_size)
         return Asset(ArcPointer(data^))
 
     @staticmethod
-    def Crypto(symbol: Symbol, currency: Currency, contract_size: Size = Size.one()) -> Asset:
+    def Crypto(symbol: Symbol, currency: Currency, contract_size: Size = 1) -> Asset:
         """Create a new Crypto with the provided symbol and currency."""
         var data = __AssetData(symbol, currency, AssetType.CRYPTO, contract_size)
         return Asset(ArcPointer(data^))

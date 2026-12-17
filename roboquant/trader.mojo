@@ -83,11 +83,11 @@ struct FlexTrader[T: CurrencyConverter](Trader):
             try:
                 ref asset = signal.asset
                 var position_size = account.get_position_size(asset)
-                var size = Size.zero()
-                if position_size.is_zero() and signal.is_sell():
+                var size : Size = 0
+                if position_size == 0 and signal.is_sell():
                     # For now no shorting is allowed
                     continue
-                elif position_size.is_positive() and signal.is_sell():
+                elif position_size > 0 and signal.is_sell():
                     size = - position_size
                 else:
                     # open or increase position sizes
@@ -102,7 +102,7 @@ struct FlexTrader[T: CurrencyConverter](Trader):
                                 continue
                             buying_power -= order_amt.value
 
-                if not size.is_zero():
+                if size != 0:
                     var order = Instruction.market_order(asset, size)
                     orders.append(order^)
             except e:
@@ -115,12 +115,12 @@ struct FlexTrader[T: CurrencyConverter](Trader):
         Time is used when a conversion is needed between the asset currency and the order amount currency.
         """
         try:
-            var one_contract_value = signal.asset.value(Size.one(), price)
+            var one_contract_value = signal.asset.value(1, price)
             one_contract_value = one_contract_value.convert_to(self.order_amount.currency, time, self.converter)
             var size = Float(signal.rating) * self.order_amount.value / one_contract_value.value
             return round_number(size, self.step_size)
         except e:
             # typically we get here if conversion failed.
             logger.warning(t"price={price} signal={signal}", String(e))
-            return Size.zero()
+            return 0
 

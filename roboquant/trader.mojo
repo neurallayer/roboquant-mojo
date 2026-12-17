@@ -1,11 +1,10 @@
 from .strategy import Signal
 from .account import Account
-from .common import Float, Size
+from .common import Float, Size, round_number
 from .instruction import Instruction, OrderInstruction
 from .feed import Event
 from .money import Amount, CurrencyConverter, NoConverter
 from .time import Timestamp
-from decimo import RoundingMode, ROUND_DOWN
 from std.os import abort
 from std.logger import Logger
 
@@ -125,25 +124,3 @@ struct FlexTrader[T: CurrencyConverter](Trader):
             logger.warning(t"price={price} signal={signal}", String(e))
             return Size.zero()
 
-
-def round_number(value: Float, base: String, rounding_mode: RoundingMode = ROUND_DOWN) raises -> Size:
-    """
-    Flexible rounding of a float number to a multiple of the provided base.
-    By default, it will round down (towards zero).
-    
-    Internally used for the rounding order sizes.
-
-    Args:
-        value: The float number to round.
-        base: The base to round to, e.g. "0.01" for two decimal places, "0.05" for rounding to the nearest 5 cents.
-        rounding_mode: The rounding mode to use, default is ROUND_DOWN.
-
-    For example:
-    ```mojo
-    round_number(3.1899, "0.01") # 3.18
-    round_number(3.1899, "0.05") # 3.15
-    ```
-    """
-    var v = Size.from_float_scalar(value)
-    var b = Size(base)
-    return b * (v / b).quantize(1, rounding_mode=rounding_mode)

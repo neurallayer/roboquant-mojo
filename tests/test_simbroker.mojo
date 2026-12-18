@@ -9,6 +9,7 @@ def test_update_position() raises:
   
     # Open position
     var pnl0 = broker.__update_position(asset, Size(10), 100.0)
+    assert_false(pnl0)
     assert_equal(broker.positions[asset].size, Size(10))
     assert_almost_equal(broker.positions[asset].mkt_price, 100.0)
     assert_almost_equal(broker.positions[asset].avg_price, 100.0)

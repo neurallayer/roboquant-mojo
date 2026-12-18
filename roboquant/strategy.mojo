@@ -109,7 +109,7 @@ def create_signals[
     var signals: List[Signal] = []
     for item in event.market_data.items():
         var price = item.value.get_price(price_type)
-        if case .Some(rating) = rate_fn(item.key, price):
+        if case .some(rating) = rate_fn(item.key, price):
             var signal = Signal(item.key, rating)
             signals.append(signal^)
 

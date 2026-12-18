@@ -9,8 +9,7 @@ from std.hash import Hasher
 
 comptime Info = Dict[String, String]
 
-@fieldwise_init
-struct TIF(ImplicitlyCopyable, Writable, Equatable):
+enum TIF(ImplicitlyCopyable, Writable, Equatable):
     """
     Until Mojo supports enums, this struct is used to represent the Time In Force (TIF) of an order.
     TIF specifies how long an order remains active before it is executed or expires.
@@ -21,21 +20,12 @@ struct TIF(ImplicitlyCopyable, Writable, Equatable):
         GTC (TIF): The order remains active until it is explicitly cancelled by the trader, regardless of the trading day.
     """
 
-    comptime DAY = Self(0)
+    case DAY
     """Valid for the day."""
 
-    comptime GTC = Self(1)
+    case GTC
     """Valid until Cancelled."""
 
-    var value : Int
-
-    def write_to(self, mut writer: Some[Writer]):
-        if self == Self.DAY:
-            writer.write("DAY")
-        elif self == Self.GTC:
-            writer.write("GTC")
-        else:
-            writer.write("Unknown TIF")
 
 struct OrderInstruction(Copyable, Writable):
     """

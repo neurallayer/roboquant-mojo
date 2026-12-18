@@ -91,7 +91,7 @@ struct FlexTrader[T: CurrencyConverter](Trader):
                     size = - position_size
                 else:
                     # open or increase position sizes
-                    if case .Some(price) = event.get_price(signal.asset):
+                    if case .some(price) = event.get_price(signal.asset):
                         var position_amt = account.get_position_value(signal.asset, price)
                         position_amt = position_amt.convert_to(self.max_position.currency, time, self.converter)
                         if position_amt.value < self.max_position.value:

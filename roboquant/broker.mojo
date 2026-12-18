@@ -92,9 +92,9 @@ struct SimBroker[T: CurrencyConverter](Broker):
     ) -> Bool:
         for i in range(len(self.orders)):
             if self.orders[i].id == id:
-                if case .Some(size) = size:
+                if case .some(size) = size:
                     self.orders[i].size = size
-                if case .Some(limit) = limit:
+                if case .some(limit) = limit:
                     self.orders[i].limit = limit
                 return True
         return False
@@ -112,9 +112,7 @@ struct SimBroker[T: CurrencyConverter](Broker):
                 return False
             case TIF.DAY:
                 return not time.same_day(ticket.time.value(), self.tz_offset)
-            case _:
-                logger.error("Unknown TIF:", ticket.tif)
-                return False
+
 
     def __close_position(mut self, pos: Position):
         try:
@@ -184,7 +182,7 @@ struct SimBroker[T: CurrencyConverter](Broker):
             elif self.__has_expired(ticket, event.time):
                 continue
 
-            if case .Some(price) = event.get_price(ticket.asset):
+            if case .some(price) = event.get_price(ticket.asset):
                 if ticket.is_executable(price):
                     # SimBroker fills the entire remaining size (all-or-nothing).
                     # `executed` (== `ticket.remaining()`) is the change applied to
@@ -233,7 +231,7 @@ struct SimBroker[T: CurrencyConverter](Broker):
 
             # update the market price of the positions based on the latest prices from the event
             for ref pos in self.positions.values():
-                if case .Some(price) = event.get_price(pos.asset):
+                if case .some(price) = event.get_price(pos.asset):
                     pos.mkt_price = price
 
             var bp = self.cash - self.__exposure_short_positions()

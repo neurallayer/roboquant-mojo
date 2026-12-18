@@ -405,7 +405,9 @@ struct Wallet(Copyable, Defaultable, Sized, Writable):
             return Amount(currency, 0.0)
 
         if len(self) == 1:
-            try: return Amount(currency, self.__balances[currency]) except: pass
+            try: 
+                return Amount(currency, self.__balances[currency])
+            except: pass
   
         # Multi-currency path
         var sum = Float(0)

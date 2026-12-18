@@ -191,7 +191,7 @@ struct TimeSeries(Copyable, Writable):
         Plot the TimeSeries data using a plotting library.
         This method visualizes the time series data for analysis and interpretation.
         """
-        if  case .Some(values) = self.data.get(metric):
+        if  case .some(values) = self.data.get(metric):
             var floats = [ts.to_unix_timestamp() for ts in self.timeline]
             var times_np = copy_to_numpy_array(floats).astype('datetime64[s]')
             var values_np = copy_to_numpy_array(values)
@@ -251,7 +251,7 @@ struct UTCDateTime(Copyable, Movable, Writable):
 
     @staticmethod
     def now() -> Self:
-        return Self.from_timestamp(Timestamp(time._realtime_nanoseconds()))
+        return Self.from_timestamp(Timestamp.now())
 
     def same_day(self, other: UTCDateTime) -> Bool:
         """Check if this datetime is on the same day as another datetime.
@@ -395,7 +395,7 @@ struct Timestamp(ImplicitlyCopyable, Comparable, TrivialRegisterPassable, Equata
 
     @staticmethod
     def now() -> Timestamp:
-        return Timestamp(time._realtime_nanoseconds())
+        return Timestamp(time._gettime_as_nsec_unix(0))
 
     def __lt__(self, other: Timestamp) -> Bool:
         return self.nanoseconds < other.nanoseconds

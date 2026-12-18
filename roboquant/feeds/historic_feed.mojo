@@ -31,7 +31,7 @@ struct HistoricFeed:
         self, timeframe: Optional[Timeframe] = None
     ) -> Span[Event, origin_of(self.events[0])]:
         """Return a Span of Events representing the generated feed."""
-        if case .Some(tf) = timeframe:
+        if case .some(tf) = timeframe:
             var idx = 0
             while idx < len(self.events):
                 if self.events[idx].time >= tf.start:
@@ -79,7 +79,7 @@ struct HistoricFeed:
         var tl = List[Timestamp](capacity=l)
         var prices = List[Float](capacity=l)
         for evt in self.play():
-            if case .Some(price) = evt.get_price(asset):
+            if case .some(price) = evt.get_price(asset):
                 tl.append(evt.time)
                 prices.append(price)
         return TimeSeries.univariate(asset.symbol().to_string(), tl^, prices^)

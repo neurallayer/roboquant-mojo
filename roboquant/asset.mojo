@@ -4,16 +4,13 @@ from std.hash import Hasher
 from std.memory import ArcPointer
 from std.os import abort
 
-@fieldwise_init
-struct AssetType(ImplicitlyCopyable, Writable, Equatable, Hashable):
-    """Until Mojo supports enums, we use this struct to represent the type of an Asset."""
 
-    comptime STOCK = Self(0)
-    comptime OPTION = Self(1)
-    comptime FOREX = Self(2)
-    comptime CRYPTO = Self(3)
+enum AssetType(ImplicitlyCopyable, Writable, Equatable, Hashable):
+    case STOCK
+    case OPTION
+    case FOREX
+    case CRYPTO
 
-    var value: Int 
 
 
 struct Symbol(ImplicitlyCopyable, Writable, Equatable, Hashable):

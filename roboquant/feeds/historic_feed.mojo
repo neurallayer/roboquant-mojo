@@ -1,13 +1,34 @@
-from roboquant.feed import Event
+from roboquant.feed import Event, Feed, FeedCursor
 from roboquant.common import Float
 from roboquant.asset import Asset
 from roboquant.time import Timeframe, TimeSeries, Timestamp
 from std.collections import Set
+from std.memory import ArcPointer
+
+
+@fieldwise_init
+struct HistoricFeedCursor(FeedCursor):
+    var events: ArcPointer[List[Event]]
+    var idx: Int
+
+    def __init__(out self, var events: ArcPointer[List[Event]]):
+        self.events = events
+        self.idx = -1
+
+
+    def next[o: MutOrigin](ref[o] self) raises StopIteration -> ref[o] Event:
+        self.idx += 1
+        if self.idx < len(self.events[]):
+            var p = Pointer(to=self.events[][self.idx])
+            return rebind[Pointer[Event, o]](p)[]
+        raise StopIteration()
 
 
 @fieldwise_init
 struct HistoricFeed:
     """Feed that contains historic market data."""
+
+    comptime Cursor: FeedCursor = HistoricFeedCursor
 
     var events: List[Event]
 
@@ -27,7 +48,12 @@ struct HistoricFeed:
             idx += 1
         return start, end
 
-    def play(
+    def play(self, timeframe: Optional[Timeframe] = None) -> Self.Cursor:
+        # TODO optimize 
+        return HistoricFeedCursor(ArcPointer(self.events.copy()))
+
+
+    def play2(
         self, timeframe: Optional[Timeframe] = None
     ) -> Span[Event, origin_of(self.events[0])]:
         """Return a Span of Events representing the generated feed."""
@@ -78,9 +104,9 @@ struct HistoricFeed:
         var l = len(self.events)
         var tl = List[Timestamp](capacity=l)
         var prices = List[Float](capacity=l)
-        for evt in self.play():
-            if case .some(price) = evt.get_price(asset):
-                tl.append(evt.time)
-                prices.append(price)
+        #for evt in self.play():
+        #    if case .some(price) = evt.get_price(asset):
+        #        tl.append(evt.time)
+        #        prices.append(price)
         return TimeSeries.univariate(asset.symbol().to_string(), tl^, prices^)
 

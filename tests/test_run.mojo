@@ -13,8 +13,9 @@ from roboquant.trader import FlexTrader
 from roboquant.broker import SimBroker
 from roboquant.journal import EquityTracker
 from roboquant.time import Timeframe, Duration
-from roboquant.run import measured_run
 from roboquant.strategy import EMACrossOver
+from roboquant import run
+
 from std.math import round
 
 
@@ -25,7 +26,7 @@ def _measure_run(feed: HistoricFeed, tf: Timeframe) raises:
     var journal = EquityTracker()
 
     var start = perf_counter()
-    var timings = measured_run(feed, strategy, trader, broker, journal, tf)
+    run(feed, strategy, trader, broker, journal, tf)
     var performance = journal.get_performance() * 100.0
     print(
         tf,
@@ -35,9 +36,7 @@ def _measure_run(feed: HistoricFeed, tf: Timeframe) raises:
         round(performance, 2),
         "%",
     )
-    for item in timings.items():
-        print(item.key, "=>", round(item.value,4))
-
+   
 
 def test_run() raises:
     # 10-minute bars for 26 years

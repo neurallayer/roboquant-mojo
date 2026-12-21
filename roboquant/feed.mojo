@@ -14,6 +14,19 @@ from std.utils import Variant
 comptime logger = Logger()
 
 
+
+trait FeedCursor:
+
+     def next[o: MutOrigin](ref[o] self) raises StopIteration -> ref[o] Event:
+        ...
+
+trait Feed:
+    comptime Cursor: FeedCursor
+
+    def play(self, timeframe: Optional[Timeframe] = None) -> Self.Cursor:
+        ...
+
+
 @fieldwise_init
 struct Candle(Copyable, RegisterPassable):
     """A Candle represents the price movement of an asset over a specific period.
@@ -102,18 +115,6 @@ struct Quote(Copyable, RegisterPassable):
                 return (self.ask_volume + self.bid_volume) / 2
             case _:
                 return min(self.ask_volume, self.bid_volume)
-
-
-struct OrderBookEntry(Copyable):
-    var price: Float
-    var volume: Float
-
-
-@fieldwise_init
-struct OrderBook(Copyable):
-    var asset: Asset
-    var ask: List[OrderBookEntry]
-    var bid: List[OrderBookEntry]
 
 
 @fieldwise_init

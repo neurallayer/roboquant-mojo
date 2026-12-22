@@ -1,4 +1,4 @@
-# from decimo import Decimal128, ROUND_DOWN
+from decimo import Decimal128, ROUND_DOWN
 
 # Single place to define common types used in the roboquant framework.
 # This allows for easy changes to the underlying types if needed.
@@ -24,7 +24,7 @@ def float_from_string(value: StringSpan) raises -> Float:
 # especially for assets like crypto.
 # This allows for precise calculations and avoids issues with
 # floating-point arithmetic.
-comptime Size = Int
+comptime Size = Decimal128
 
 
 def round_number(value: Float, base: String) raises -> Size:
@@ -44,7 +44,7 @@ def round_number(value: Float, base: String) raises -> Size:
     round_number(3.1899, "0.05") # 3.15
     ```
     """
-    #var v = Size.from_float_scalar(value)
-    #var b = Size(base)
-    #return b * (v / b).quantize(1, rounding_mode=ROUND_DOWN)
-    return Size(value)
+    var v = Size.from_float_scalar(value)
+    var b = Size(base)
+    return b * (v / b).quantize(1, rounding_mode=ROUND_DOWN)
+    # return Size(value)

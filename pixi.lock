@@ -188,6 +188,7 @@ environments:
       - conda: https://conda.modular.com/max/linux-64/mojo-compiler-1.3.0-release.conda
       - conda: https://conda.modular.com/max/noarch/mblack-26.8.0-release.conda
       - conda: https://conda.modular.com/max/noarch/mojo-python-1.3.0-libpython_release.conda
+      - conda: https://repo.prefix.dev/modular-community/linux-64/decimo-0.17.0-hb0f4dca_0.conda
       osx-arm64:
       - conda: https://conda.anaconda.org/conda-forge/noarch/_python_abi3_support-1.0-hd8ed1ab_3.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/ca-certificates-2026.10.23-hbd8a1cb_0.conda
@@ -305,6 +306,7 @@ environments:
       - conda: https://conda.modular.com/max/osx-arm64/max-core-26.8.0-release.conda
       - conda: https://conda.modular.com/max/osx-arm64/mojo-1.3.0-release.conda
       - conda: https://conda.modular.com/max/osx-arm64/mojo-compiler-1.3.0-release.conda
+      - conda: https://repo.prefix.dev/modular-community/osx-arm64/decimo-0.17.0-h60d57d3_0.conda
 packages:
 - conda: https://conda.anaconda.org/conda-forge/linux-64/_openmp_mutex-4.5-20_gnu.conda
   build_number: 20
@@ -4029,3 +4031,21 @@ packages:
   run_exports: {}
   size: 59349113
   timestamp: 1797487020135
+- conda: https://repo.prefix.dev/modular-community/linux-64/decimo-0.17.0-hb0f4dca_0.conda
+  sha256: dba7936f42af4aab67e45d11ee8628fe5188c7eccf00cb23576701de7b6334bc
+  md5: 58d07c0285ccaf241173811ae8b3f3ba
+  depends:
+  - mojo-compiler >=1.3.0,<1.4.0
+  license: Apache-2.0
+  run_exports: {}
+  size: 2535072
+  timestamp: 1797957719554
+- conda: https://repo.prefix.dev/modular-community/osx-arm64/decimo-0.17.0-h60d57d3_0.conda
+  sha256: e95acd42ee1dc747e1bbe7b2adc478131ad2ff2c0bb6c4e16d78c094242094eb
+  md5: 6f314173b15f007afce9b738e9ad18d8
+  depends:
+  - mojo-compiler >=1.3.0,<1.4.0
+  license: Apache-2.0
+  run_exports: {}
+  size: 2534147
+  timestamp: 1797956579294

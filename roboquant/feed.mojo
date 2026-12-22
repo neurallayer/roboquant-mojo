@@ -20,6 +20,8 @@ trait FeedCursor:
      def next[o: MutOrigin](ref[o] self) raises StopIteration -> ref[o] Event:
         ...
 
+
+
 trait Feed:
     comptime Cursor: FeedCursor
 

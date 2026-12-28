@@ -75,20 +75,10 @@ struct ModifyInstruction(Copyable, Writable):
     var size: Optional[Size]
     var limit: Optional[Float]
 
-
-comptime OrderVariant = Variant[OrderInstruction, CancelInstruction, ModifyInstruction]
-
-@fieldwise_init
-struct Instruction(Copyable & Writable):
-    """
-    An instruction can be a new order, a cancel order, or a modify order.
-    This struct acts as a wrapper around the different instruction types, allowing for a unified interface to handle various order operations.
-
-    Attributes:
-        variant: The underlying order variant, which can be an OrderInstruction, CancelInstruction, or ModifyInstruction.
-    """
-
-    var variant : OrderVariant
+union Instruction(Copyable & Writable):
+    case New(OrderInstruction)
+    case Cancel(CancelInstruction)
+    case Modify(ModifyInstruction)
 
     @staticmethod
     def market_order(asset: Asset, size: Size, tif: TIF = TIF.GTC) -> Self:
@@ -102,7 +92,7 @@ struct Instruction(Copyable & Writable):
         Returns:
             An Instruction instance representing the market order.
         """
-        return Self(OrderInstruction(asset, size, None, tif))
+        return Self.New(OrderInstruction(asset, size, None, tif))
 
     @staticmethod
     def limit_order(asset: Asset, size: Size, limit: Float, tif: TIF = TIF.GTC) -> Self:
@@ -117,17 +107,5 @@ struct Instruction(Copyable & Writable):
         Returns:
             An Instruction instance representing the limit order.
         """
-        return Self(OrderInstruction(asset, size, limit, tif))
+        return Self.New(OrderInstruction(asset, size, limit, tif))
 
-    def is_new_order(self) -> Bool:
-        return self.variant.isa[OrderInstruction]()
-
-    def get_new_order(self) -> Optional[OrderInstruction]:
-        """Return the OrderInstruction variant if this order is a new order, otherwise return None."""
-
-        if self.is_new_order():
-            return self.variant[OrderInstruction].copy()
-        return None
-
-    def isa[T: AnyType](self) -> Bool:
-        return self.variant.isa[T]()

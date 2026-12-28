@@ -55,8 +55,7 @@ struct __AssetData:
     var type: AssetType
     var contract_size: Size
  
-
-
+ 
 @fieldwise_init
 struct Asset(ImplicitlyCopyable, Writable, KeyElement, Equatable, Hashable):
     """

@@ -72,20 +72,17 @@ struct SimBroker[T: CurrencyConverter](Broker):
 
     def submit(mut self, orders: List[Instruction]) -> None:
         for order in orders:
-            ref variant = order.variant
-
-            if variant.isa[OrderInstruction]():
-                self.order_id += 1
-                var id = String(self.order_id)
-                self.orders.append(Order(id, variant[OrderInstruction].copy()))
-            elif variant.isa[CancelInstruction]():
-                ref id = variant[CancelInstruction].id
-                if not self.__remove_order(id):
-                    logger.warning("Couldn't find cancelled order")
-            else:
-                ref mo = variant[ModifyInstruction]
-                if not self.__modify_order(mo.id, mo.size, mo.limit):
-                    logger.warning("Couldn't find modify order")
+            match order:
+                case .New(o):
+                    self.order_id += 1
+                    var id = String(self.order_id)
+                    self.orders.append(Order(id, o))
+                case .Cancel(c):
+                    if not self.__remove_order(c.id):
+                        logger.warning("Couldn't find cancelled order")
+                case .Modify(m):
+                    if not self.__modify_order(m.id, m.size, m.limit):
+                        logger.warning("Couldn't find modify order")
 
     def __modify_order(
         mut self, id: String, size: Optional[Size], limit: Optional[Float]
@@ -173,29 +170,29 @@ struct SimBroker[T: CurrencyConverter](Broker):
         var executions = List[Execution]()
         var orders = List[Order]()
 
-        for ref ticket in self.orders:
-            if ticket.remaining() == 0:
+        for ref order in self.orders:
+            if order.remaining() == 0:
                 continue
 
-            if not ticket.time:
-                ticket.time = event.time
-            elif self.__has_expired(ticket, event.time):
+            if not order.time:
+                order.time = event.time
+            elif self.__has_expired(order, event.time):
                 continue
 
-            if case .some(price) = event.get_price(ticket.asset):
-                if ticket.is_executable(price):
+            if case .some(price) = event.get_price(order.asset):
+                if order.is_executable(price):
                     # SimBroker fills the entire remaining size (all-or-nothing).
                     # `executed` (== `ticket.remaining()`) is the change applied to
                     # the position AND recorded on the `Execution` AND used for cash
                     # AND added to `ticket.fill`. (`order.size` happens to equal
                     # `executed` here only because `ticket.fill` starts at 0.)
-                    var executed = ticket.remaining()
+                    var executed = order.remaining()
                     var pnl = self.__update_position(
-                        ticket.asset.copy(), executed, price
+                        order.asset.copy(), executed, price
                     )
                   
                     var execution = Execution(
-                        ticket.asset, executed, price, pnl, event.time
+                        order.asset, executed, price, pnl, event.time
                     )
           
                     if self.fee_pct != 0.0:
@@ -206,11 +203,11 @@ struct SimBroker[T: CurrencyConverter](Broker):
                     self.cash.withdraw(execution.value())
                     executions.append(execution^)
                     # 1.17: actually record the fill so `remaining()` reflects it.
-                    ticket.fill += executed
+                    order.fill += executed
                     # ticket is now fully filled -> drop it (not re-queued)
                     continue
 
-            orders.append(ticket.copy())
+            orders.append(order.copy())
 
         self.orders = orders^
         return executions^

@@ -98,7 +98,7 @@ struct Position(Copyable, Writable):
         Returns:
             An Instruction instance representing the order to close this position.
         """
-        return Instruction(OrderInstruction(self.asset, -self.size, limit ,tif, self.info.copy()))
+        return Instruction.New(OrderInstruction(self.asset, -self.size, limit ,tif, self.info.copy()))
 
 
 

@@ -118,10 +118,10 @@ struct Asset(ImplicitlyCopyable, Writable, KeyElement, Equatable, Hashable):
         self.data[].symbol.__hash__(hasher)
 
     def __eq__(self, other: Self, /) -> Bool:
-        return self.data[].symbol == other.data[].symbol
+        return self.data is other.data or self.data[].symbol == other.data[].symbol
 
     def __ne__(self, other: Self, /) -> Bool:
-        return self.data[].symbol != other.data[].symbol
+        return not (self == other)
 
     def value(self, size: Size, price: Float) -> Amount:
         """Return the monetary amount given the size and price."""

@@ -1,4 +1,3 @@
-from std.time import perf_counter
 from std.testing import (
     assert_equal,
     assert_true,
@@ -19,16 +18,8 @@ def test_csv_basic() raises:
         print("skipping test, no data available")
         return
 
-    var start = perf_counter()
     var feed = rq.csv_feed(dir, extension=".txt")
-    var end = perf_counter()
-    print(
-        feed.timeframe(),
-        "=>",
-        round(end - start, 4),
-        "seconds sequential, assets:",
-        len(feed.assets()),
-    )
+    assert_equal(len(feed.assets()), 1996)
 
 
 def test_csv_parallel() raises:   
@@ -37,17 +28,9 @@ def test_csv_parallel() raises:
         print("skipping test, no data available")
         return
 
-    var start = perf_counter()
     var feed = rq.csv_feed_parallel(dir, extension=".txt")
-    var end = perf_counter()
-    print(
-        feed.timeframe(),
-        "=>",
-        round(end - start, 4),
-        "seconds parallel, assets:",
-        len(feed.assets()),
-    )
-
+    assert_equal(len(feed.assets()), 1996)
+    
 
 comptime cases = __functions_in_module()
 

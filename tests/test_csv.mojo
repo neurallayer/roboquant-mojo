@@ -14,8 +14,8 @@ from std.math import round
 from std.os.path import expanduser, exists
 
 
-def test_csv_basic() raises:  
-    var dir = expanduser("~/data/daily/us/nasdaq stocks/1")
+def test_csv_sequential() raises:  
+    var dir = expanduser("~/data/daily/us/nasdaq stocks")
     if not exists(dir):
         print("skipping test, no data available")
         return
@@ -33,7 +33,7 @@ def test_csv_basic() raises:
 
 
 def test_csv_parallel() raises:   
-    var dir = expanduser("~/data/daily/us/nasdaq stocks/1")
+    var dir = expanduser("~/data/daily/us/nasdaq stocks")
     if not exists(dir):
         print("skipping test, no data available")
         return

@@ -45,14 +45,14 @@ struct FlexTrader[T: CurrencyConverter](Trader):
     var step_size: String
     var converter: Self.T
 
-    def __init__(out self, order_amount: Amount = Amount("USD", 1_000), step_size: String = "1", var currency_converter: Self.T = NoConverter()):
+    def __init__(out self, order_amount: Amount = Amount("USD", 5_000), step_size: String = "1", var currency_converter: Self.T = NoConverter()):
         """Initialize the FlexTrader with the provided order amount, step size, and currency converter.
         The order amount is used to calculate the size of the orders to be placed.
         The step size is used to round the order sizes to the nearest multiple of the step size
         The currency converter is used to convert between different currencies when calculating order sizes.
 
         Args:
-            order_amount: The fixed amount to be used for calculating the order size.
+            order_amount: The fixed amount to be used for determining the order size.
             step_size: The rounding to use for order sizes, default "1" is no fractional orders.
             currency_converter: The currency converter to use, default is no conversion.
         """

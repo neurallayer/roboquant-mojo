@@ -124,7 +124,7 @@ struct PriceItem(Copyable):
     """A PriceItem is a wrapper around the different types of price data that can be present in an event.
     Currently there is support for Candle, Quote, and Trade.
     """
-
+    var asset: Asset
     var item: Variant[Candle, Quote, Trade]
 
     def get_price(self, type: String = "DEFAULT") -> Float:
@@ -150,41 +150,45 @@ struct PriceItem(Copyable):
 @fieldwise_init
 struct Event(Comparable, Copyable, Sized):
     var time: Timestamp
-    var market_data: Dict[Asset, PriceItem]
+    var market_data: List[PriceItem]
 
     def __len__(self) -> Int:
         return len(self.market_data)
 
+    @staticmethod
+    def empty() -> Self:
+        return Event(Timestamp.now(), [])
+
     def get_price(
         self, asset: Asset, type: String = "DEFAULT"
     ) -> Optional[Float]:
-        try:
-            return self.market_data[asset].get_price(type)
-        except:
-            return None
+        for item in self.market_data:
+            if item.asset == asset:
+                return item.get_price(type)  
+        return None
 
     def get_prices(
         self, type: String = "DEFAULT"
     ) -> List[Tuple[Asset, Float]]:
         var result = List[Tuple[Asset, Float]](capacity=len(self.market_data))
-        for item in self.market_data.items():
-            result.append((item.key, item.value.get_price(type)))
+        for item in self.market_data:
+            result.append((item.asset, item.get_price(type)))
         return result^
 
     def get_volume(
         self, asset: Asset, type: String = "DEFAULT"
     ) -> Optional[Float]:
-        try:
-            return self.market_data[asset].get_volume(type)
-        except:
-            return None
+        for item in self.market_data:
+            if item.asset == asset:
+                return item.get_volume(type)
+        return None
 
     def get_volumes(
         self, type: String = "DEFAULT"
     ) -> List[Tuple[Asset, Float]]:
         var result = List[Tuple[Asset, Float]](capacity=len(self.market_data))
-        for item in self.market_data.items():
-            result.append((item.key, item.value.get_volume(type)))
+        for item in self.market_data:
+            result.append((item.asset, item.get_volume(type)))
         return result^
 
     def __lt__(self, other: Event) -> Bool:

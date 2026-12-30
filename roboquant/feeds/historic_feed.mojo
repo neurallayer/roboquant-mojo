@@ -19,76 +19,51 @@ struct HistoricFeedCursor(FeedCursor):
     def next[o: MutOrigin](ref[o] self) raises StopIteration -> ref[o] Event:
         self.idx += 1
         if self.idx < len(self.events[]):
-            var p = Pointer(to=self.events[][self.idx])
-            return rebind[Pointer[Event, o]](p)[]
+            # The event lives in the shared list, not in `self`. The cast is sound
+            # since `self` co-owns that list and so keeps it alive.
+            return Pointer(
+                to=self.events[][self.idx]
+            ).unsafe_origin_cast[o]()[]
         raise StopIteration()
 
 
-@fieldwise_init
 struct HistoricFeed:
     """Feed that contains historic market data."""
 
     comptime Cursor: FeedCursor = HistoricFeedCursor
 
-    var events: List[Event]
+    var events:  ArcPointer[List[Event]]
 
-    def __get_range(self, timeframe: Timeframe) -> Tuple[Int, Int]:
-        var idx = 0
-        var start = len(self.events)
-        var end = len(self.events)
-        while idx < len(self.events):
-            if self.events[idx].time >= timeframe.start:
-                start = idx
-                break
-            idx += 1
-        while idx < len(self.events):
-            if self.events[idx].time > timeframe.end:
-                end = idx
-                break
-            idx += 1
-        return start, end
+    def __init__(out self, var events: List[Event]):
+        self.events = ArcPointer(events^)
 
+    
     def play(self, timeframe: Optional[Timeframe] = None) -> Self.Cursor:
-        # TODO optimize 
-        return HistoricFeedCursor(ArcPointer(self.events.copy()))
+        return HistoricFeedCursor(self.events)
 
-
-    def play2(
-        self, timeframe: Optional[Timeframe] = None
-    ) -> Span[Event, origin_of(self.events[0])]:
-        """Return a Span of Events representing the generated feed."""
-        if case .some(tf) = timeframe:
-            var idx = 0
-            while idx < len(self.events):
-                if self.events[idx].time >= tf.start:
-                    return self.events[idx:]
-                idx += 1
-            return self.events[0:0]
-
-        return self.events[:]
 
     def assets(self) -> Set[Asset]:
         """
         Return the set of assets in the feed.
         """
         var result = Set[Asset]()
-        for evt in self.events:
-            result.update({asset for asset in evt.market_data.keys()})
+        for evt in self.events[]:
+            result.update({item.asset for item in evt.market_data})
         return result^
 
     def timeframe(self) -> Timeframe:
         """Return the timeframe of the generated feed, which is
         determined by the timestamps of the first and last events.
         """
-        if not self.events:
+        if not self.events[]:
             return Timeframe.empty()
         return Timeframe(
-            self.events[0].time, self.events[len(self.events) - 1].time, True
+            self.events[][0].time, self.events[][len(self.events[]) - 1].time, True
         )
 
     def count_items(self) -> Int:
         var sum_items = 0
-        for evt in self.events:
+        for evt in self.events[]:
             sum_items += len(evt.market_data)
         return sum_items
 
@@ -101,7 +76,7 @@ struct HistoricFeed:
         Returns:
             A TimeSeries containing the price data for the specified asset.
         """
-        var l = len(self.events)
+        var l = len(self.events[])
         var tl = List[Timestamp](capacity=l)
         var prices = List[Float](capacity=l)
         #for evt in self.play():

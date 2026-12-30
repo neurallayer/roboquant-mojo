@@ -11,10 +11,24 @@ from std.logger import Logger
 
 comptime logger = Logger()
 
+from std.pathlib import Path
+
+def _find_files_recursive(var path: Path, extension: String) raises -> List[Path]:
+    """Recursively find all files with the given extension."""
+    var result = List[Path]()
+    for entry in path.listdir():
+        if entry.suffix() == "":
+            # Recurse into subdirectory
+            result += _find_files_recursive(path / entry, extension)
+        elif (extension == "" or entry.suffix() == extension):
+            # print(entry.__fspath__())
+            result.append(path / entry)
+    
+    return result^
 
 def csv_feed(
     dir_path: String,
-    extension: String = ".csv",
+    extension: String = "",
     currency: Currency = Currency.USD,
 ) raises -> HistoricFeed:
     """Parse the CSV files in a directory and return a HistoricFeed.
@@ -23,20 +37,16 @@ def csv_feed(
     The extension is used to filter the files. The currency is used for the assets.
     """
 
-    var data = Dict[Timestamp, Dict[Asset, PriceItem]]()
-    var all_entries = listdir(dir_path)
+    var data = Dict[Timestamp, List[PriceItem]]()
+    var all_entries = _find_files_recursive(dir_path, extension)
 
     for entry in all_entries:
-        if entry.endswith(extension):
-            var symbol = entry.split(".")[0].upper()
-            var asset = Asset.Stock(symbol, currency)
-            var prices = __parse_stooq_file(dir_path + "/" + entry)
-            for ts, item in prices:
-                if ts in data:
-                    data[ts][asset] = item.copy()
-                else:
-                    data[ts] = {asset: item.copy()}
-
+        var prices = __parse_stooq_file(entry.__fspath__())
+        for time, item in prices:
+            if time in data:
+                data[time].append(item.copy())
+            else:
+                data[time] = [item.copy()]
     var events = [Event(elem.key, elem.value.copy()) for elem in data.items()]
     sort(events)
     return HistoricFeed(events^)
@@ -44,8 +54,6 @@ def csv_feed(
 
 @fieldwise_init
 struct CSVResult(Copyable):
-    var filename: String
-    var symbol: Symbol
     var prices: List[Tuple[Timestamp, PriceItem]]
 
 
@@ -57,48 +65,43 @@ def csv_feed_parallel(
 ) raises -> HistoricFeed:
     """Parse the CSV files in parallel."""
 
-    var data = Dict[Timestamp, Dict[Asset, PriceItem]]()
-    var file_entries = listdir(dir_path)
-    var entries = [
-        entry
-        for entry in file_entries
-        if entry.endswith(extension)
-    ]
-    var all_entries = [dir_path + "/" + entry for entry in entries]
+    var data = Dict[Timestamp, List[PriceItem]]()
+    var all_entries = _find_files_recursive(dir_path, extension)
+
     var all_result = List[CSVResult](capacity=len(all_entries))
     var lock = BlockingSpinLock()
 
-    def __parse(idx: Int) {all_entries, entries, mut all_result, mut lock}:
-        var filename = all_entries[idx]
-        var result = __parse_stooq_file(filename)
-        # Use the bare file name (`entries[idx]`) for the symbol, not the path.
-        var symbol = entries[idx].split(".")[0].upper()
+    def __parse(idx: Int) {all_entries, mut all_result, mut lock}:
+        var path = all_entries[idx]
+        var result = __parse_stooq_file(path)
 
         with BlockingScopedLock(lock):
-            all_result.append(CSVResult(filename, symbol, result^))
+            all_result.append(CSVResult(result^))
 
     # parse all files and wait for all to be done.
-    var workers = num_workers.value() if num_workers else min(len(all_entries), 64)
+    var workers = num_workers.value() if num_workers else min(len(all_entries), 16)
     parallelize(__parse, len(all_entries), workers)
 
     for result in all_result:
-        var asset = Asset.Stock(result.symbol, currency)
         for time, price_item in result.prices:
             if time in data:
-                data[time][asset] = price_item.copy()
+                data[time].append(price_item.copy())
             else:
-                data[time] = {asset: price_item.copy()}
+                data[time] = [price_item.copy()]
 
     var events = [Event(elem.key, elem.value.copy()) for elem in data.items()]
     sort(events)
     return HistoricFeed(events^)
 
 
-def __parse_stooq_file(filename: String) -> List[Tuple[Timestamp, PriceItem]]:
+def __parse_stooq_file(path: Path) -> List[Tuple[Timestamp, PriceItem]]:
     """Parse a Stooq CSV file and return a list of (Timestamp, PriceItem) tuples.
     You can download the daily US stock files from https://stooq.com/db/h/.
     """
+    var filename = path.path
     var result = List[Tuple[Timestamp, PriceItem]]()
+    var symbol = filename.split(".")[0].upper()
+    var asset = Asset.Stock(symbol, Currency.USD)
     try:
         var file = open(filename, "r")
         var lines = file.read().split("\n")[1:]
@@ -116,7 +119,7 @@ def __parse_stooq_file(filename: String) -> List[Tuple[Timestamp, PriceItem]]:
                     hour=21,  # 9PM closing time in UTC (skipping dst)
                 )
                 var ts = dt.timestamp()
-                result.append((ts, PriceItem(candle^)))
+                result.append((ts, PriceItem(asset, candle^)))
             except e:
                 logger.warning("error while parsing line: ", String(e))
     except e:

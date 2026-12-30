@@ -62,7 +62,7 @@ struct Timeframe(ImplicitlyCopyable, Writable, TrivialRegisterPassable):
 
     def duration(self) -> Duration:
         """Return the duration of the Timeframe as a Duration object."""
-        return self.end - self.start
+        return Duration(nanoseconds=UInt(self.end.nanoseconds - self.start.nanoseconds))
 
     def split(self, duration: Duration) -> List[Timeframe]:
         """
@@ -85,7 +85,7 @@ struct Timeframe(ImplicitlyCopyable, Writable, TrivialRegisterPassable):
         result.append(Timeframe(start, self.end, self.inclusive))
         return result^
 
-    def split(self, n: Int) -> List[Timeframe]:
+    def split(self, n: UInt) -> List[Timeframe]:
         """
         Split the Timeframe into n smaller Timeframes of equal duration.
 
@@ -95,9 +95,9 @@ struct Timeframe(ImplicitlyCopyable, Writable, TrivialRegisterPassable):
         Returns:
             A list of n smaller Timeframes.
         """
-        var result:  List[Timeframe] = List[Timeframe](capacity=n)
+        var result:  List[Timeframe] = List[Timeframe](capacity=Int(n))
         var start = self.start
-        var step = (self.end - self.start) // n
+        var step = self.duration() // n
         for idx in range(n):
             var end = start + step
             var inclusive = False 
@@ -366,6 +366,9 @@ struct Timestamp(ImplicitlyCopyable, Comparable, TrivialRegisterPassable, Equata
     def __init__(out self, nanoseconds: Int):
         self.nanoseconds = nanoseconds
 
+    def __init__(out self, nanoseconds: UInt):
+        self.nanoseconds = Int(nanoseconds)
+
     def __init__(s: String) raises -> Timestamp:
         """
         Convert an ISO format string to a timestamp.
@@ -418,14 +421,12 @@ struct Timestamp(ImplicitlyCopyable, Comparable, TrivialRegisterPassable, Equata
     def __ge__(self, other: Timestamp) -> Bool:
         return self.nanoseconds >= other.nanoseconds
 
-    def __sub__(self, other: Timestamp) -> Duration:
-        return Duration(nanoseconds=self.nanoseconds - other.nanoseconds)
-
     def __add__(self, other:Duration) -> Timestamp:
-        return Timestamp(self.nanoseconds + other.nanoseconds)
+        return Timestamp(self.nanoseconds + Int(other.nanoseconds))
 
     def __iadd__(mut self, other: Duration):
-        self.nanoseconds += other.nanoseconds
+        self.nanoseconds += Int(other.nanoseconds)
+
 
     def same_day(self,other: Timestamp, offset:Duration = Duration()) -> Bool:
         """Check if two timestamps are on the same day given the offset."""
@@ -488,9 +489,9 @@ struct Timestamp(ImplicitlyCopyable, Comparable, TrivialRegisterPassable, Equata
 struct Duration(Copyable, Writable, Equatable, Hashable, RegisterPassable):
     """Duration in nanoseconds."""
 
-    var nanoseconds: Int
+    var nanoseconds: UInt
 
-    def __init__(out self, *, days: Int = 0,hours: Int = 0, minutes: Int = 0, seconds: Int = 0, nanoseconds: Int = 0):
+    def __init__(out self, *, days: UInt = 0,hours: UInt = 0, minutes: UInt = 0, seconds: UInt = 0, nanoseconds: UInt = 0):
         """Create a Duration from the specified components. They will all be converted to nanoseconds.
         
         Args:
@@ -502,8 +503,17 @@ struct Duration(Copyable, Writable, Equatable, Hashable, RegisterPassable):
         """
         self.nanoseconds = days * 86_400_000_000_000 + hours * 3_600_000_000_000 + minutes * 60_000_000_000 + seconds * 1_000_000_000 + nanoseconds
 
-    def __floordiv__(self, other: Int) -> Duration:
+    def __init__(out self, ts1: Timestamp, ts2: Timestamp):
+        return Duration(nanoseconds=UInt(abs(ts1.nanoseconds - ts2.nanoseconds)))
+
+    def __floordiv__(self, other: UInt) -> Duration:
         return Duration(nanoseconds = self.nanoseconds // other)
+
+    def __floordiv__(self, other: Duration) -> Int:
+        return Int(self.nanoseconds // other.nanoseconds)
+
+    def days(self) -> Float64:
+        return Float64(self.nanoseconds) / 86_400_000_000_000.0
 
     def write_to(self, mut writer: Some[Writer]):
         var ns = self.nanoseconds

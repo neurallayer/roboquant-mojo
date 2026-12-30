@@ -34,32 +34,32 @@ def random_walk(
     if stop <= time:
         raise Error("end has to be after start")
 
-    var capacity = ((stop - time).nanoseconds // step.nanoseconds) + 1
+    var duration = Duration(stop, time)
+    var capacity = (duration // step) + 1
     var events = List[Event](capacity=capacity)
 
     # Select a different start price for each asset
     var prices = [Float(random_float64(50.0, 200.0)) for _ in assets]
 
     while True:
-        var items = Dict[Asset, PriceItem](capacity=n_assets)
+        var items = List[PriceItem](capacity=n_assets)
         for idx, asset in enumerate(assets):
             var price = prices[idx]
             match type:
                 case "trade":
                     var trade = Trade(price, 10_000)
-                    var _ = items.insert(asset, PriceItem(trade^))
+                    var _ = items.append(PriceItem(asset, trade^))
                 case _:
                     var candle = Candle(
                         price, price * 1.01, price * 0.99, price, 10_000
                     )
-                    var _ = items.insert(asset, PriceItem(candle^))
+                    var _ = items.append(PriceItem(asset, candle^))
 
             prices[idx] = price * Float(randn_float64(
                 mean=1.0, standard_deviation=0.01
             ))
 
-        var evt = Event(time, items^)
-        events.append(evt^)
+        events.append(Event(time, items^))
         time += step
         if time >= stop:
             break

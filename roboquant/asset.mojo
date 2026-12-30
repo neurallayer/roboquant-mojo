@@ -11,8 +11,6 @@ enum AssetType(ImplicitlyCopyable, Writable, Equatable, Hashable):
     case FOREX
     case CRYPTO
 
-
-
 struct Symbol(ImplicitlyCopyable, Writable, Equatable, Hashable):
     """
     The Symbol struct represents a unique identifier for a financial instrument.
@@ -27,7 +25,7 @@ struct Symbol(ImplicitlyCopyable, Writable, Equatable, Hashable):
     @implicit
     def __init__(out self, var value: String):
         self.value = value^
-
+        
     def to_string(self) -> String:
         """Return the string representation of the symbol."""
         return self.value
@@ -66,25 +64,30 @@ struct Asset(ImplicitlyCopyable, Writable, KeyElement, Equatable, Hashable):
     """
 
     var data: ArcPointer[__AssetData]
+    var __hash: UInt64
+
+    def __init__(out self, var data: __AssetData):
+        self.__hash = hash(data.symbol)
+        self.data = ArcPointer(data^)
    
     @staticmethod
     def Stock(symbol: Symbol, currency: Currency) -> Asset:
         """Create a new Stock with the provided symbol and currency.
         The contract size is set to 1 by default."""
         var data = __AssetData(symbol, currency, AssetType.STOCK, 1)
-        return Asset(ArcPointer(data^))
+        return Asset(data^)
 
     @staticmethod
     def Forex(symbol: Symbol, currency: Currency, contract_size: Size = 1) -> Asset:
         """Create a new Forex with the provided symbol and currency."""
         var data = __AssetData(symbol, currency, AssetType.FOREX, contract_size)
-        return Asset(ArcPointer(data^))
+        return Asset(data^)
 
     @staticmethod
     def Crypto(symbol: Symbol, currency: Currency, contract_size: Size = 1) -> Asset:
         """Create a new Crypto with the provided symbol and currency."""
         var data = __AssetData(symbol, currency, AssetType.CRYPTO, contract_size)
-        return Asset(ArcPointer(data^))
+        return Asset(data^)
 
     @staticmethod
     def Option(occ_symbol: Symbol, currency: Currency, size: Size = Size(100)) -> Asset:
@@ -97,7 +100,7 @@ struct Asset(ImplicitlyCopyable, Writable, KeyElement, Equatable, Hashable):
         ```
         """
         var data = __AssetData(occ_symbol, currency, AssetType.OPTION, size)
-        return Asset(ArcPointer(data^))
+        return Asset(data^)
 
     @always_inline
     def symbol(self) -> ref[self.data[].symbol] Symbol:
@@ -115,7 +118,7 @@ struct Asset(ImplicitlyCopyable, Writable, KeyElement, Equatable, Hashable):
         return self.data[].type
 
     def __hash__[T: Hasher](self, mut hasher: T) -> None:
-        self.data[].symbol.__hash__(hasher)
+        self.__hash.__hash__(hasher)
 
     def __eq__(self, other: Self, /) -> Bool:
         return self.data is other.data or self.data[].symbol == other.data[].symbol

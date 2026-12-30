@@ -1,7 +1,7 @@
 from roboquant.feeds.historic_feed import HistoricFeed
 from roboquant.feed import Event, PriceItem, Trade, Candle
 from roboquant.money import Currency, Timestamp
-from roboquant.time import Duration
+from roboquant.time import Duration, Timeframe
 from roboquant.common import Float
 from roboquant.asset import Asset
 from std.collections import Set
@@ -10,6 +10,17 @@ from std.random import random_float64, randn_float64, seed, random_ui64, shuffle
 def random_walk(
     start: String,
     end: String,
+    step: Duration = Duration(days=1),
+    n_assets: Int = 10,
+    type: String = "candle",
+    currency: Currency = Currency.USD,
+) raises -> HistoricFeed: 
+    var tf = Timeframe(start, end, False)
+    return random_walk(tf, step, n_assets, type, currency)
+
+
+def random_walk(
+    tf: Timeframe,
     step: Duration = Duration(days=1),
     n_assets: Int = 10,
     type: String = "candle",
@@ -29,12 +40,9 @@ def random_walk(
         symbols.add(symbol)
 
     var assets = {Asset.Stock(symbol, currency) for symbol in symbols}
-    var time = Timestamp.from_iso(start)
-    var stop = Timestamp.from_iso(end)
-    if stop <= time:
-        raise Error("end has to be after start")
-
-    var duration = Duration(stop, time)
+    var time = tf.start
+    
+    var duration = tf.duration()
     var capacity = (duration // step) + 1
     var events = List[Event](capacity=capacity)
 
@@ -61,7 +69,7 @@ def random_walk(
 
         events.append(Event(time, items^))
         time += step
-        if time >= stop:
+        if time > tf:
             break
 
     return HistoricFeed(events^)

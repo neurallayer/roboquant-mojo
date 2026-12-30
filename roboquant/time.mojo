@@ -60,6 +60,11 @@ struct Timeframe(ImplicitlyCopyable, Writable, TrivialRegisterPassable):
         """Return an empty Timeframe, so start and end are the same."""
         return Timeframe(Timestamp.MIN, Timestamp.MIN, False)
 
+    @staticmethod
+    def past(duration: Duration) -> Self:
+        var now = Timestamp.now()
+        return Timeframe(now - duration, now, True)
+
     def duration(self) -> Duration:
         """Return the duration of the Timeframe as a Duration object."""
         return Duration(nanoseconds=UInt(self.end.nanoseconds - self.start.nanoseconds))
@@ -423,6 +428,9 @@ struct Timestamp(ImplicitlyCopyable, Comparable, TrivialRegisterPassable, Equata
 
     def __add__(self, other:Duration) -> Timestamp:
         return Timestamp(self.nanoseconds + Int(other.nanoseconds))
+
+    def __sub__(self, other:Duration) -> Timestamp:
+        return Timestamp(self.nanoseconds - Int(other.nanoseconds))
 
     def __iadd__(mut self, other: Duration):
         self.nanoseconds += Int(other.nanoseconds)

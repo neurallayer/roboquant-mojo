@@ -12,17 +12,23 @@ from std.logger import Logger
 comptime logger = Logger()
 
 from std.pathlib import Path
+from std.os import listdir
+
+
+def _listdir(path: Path) raises -> List[Path]:
+    # Temp workaround for a bug in Mojo stdlib
+    var ls  = listdir(path)
+    return List[Path](length=len(ls), fill_with=lambda i: path / ls[i])
 
 def _find_files_recursive(var path: Path, extension: String) raises -> List[Path]:
     """Recursively find all files with the given extension."""
     var result = List[Path]()
-    for entry in path.listdir():
-        if entry.suffix() == "":
+    for entry in _listdir(path):
+        if entry.is_dir():
             # Recurse into subdirectory
-            result += _find_files_recursive(path / entry, extension)
-        elif (extension == "" or entry.suffix() == extension):
-            # print(entry.__fspath__())
-            result.append(path / entry)
+            result += _find_files_recursive(entry, extension)
+        elif entry.is_file() and (extension == "" or entry.suffix() == extension):
+            result.append(entry)
     
     return result^
 

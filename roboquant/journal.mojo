@@ -121,7 +121,7 @@ struct Printer(Journal, Writable, Defaultable):
 
 @fieldwise_init
 struct TradeTracker(Journal, Writable):
-    """Tracks all the fills that are executed during a run."""
+    """Tracks all the executions that are executed during a run."""
 
     var fills: List[Execution]
 

@@ -70,23 +70,6 @@ trait Strategy:
     """
     A Strategy is responsible for creating trading signals based on market data events.
     This trait defines the only mandatory `eval` method for a Strategy.
-
-    Example
-    =======
-    
-    A very naive strategy that generates a buy signal for any asset with
-    a closing price above 100.0 can be implemented as follows: 
-    ```mojo
-    struct MyStrategy(Strategy):
-        def eval(mut self, event: Event) -> List[Signal]:
-            var signals: List[Signal] = []
-            for item in event.items.items():
-                ref price = item.value.get_price("CLOSE")
-                if price > 100.0:
-                    var signal = Signal.buy(item.key)
-                    signals.append(signal^)
-            return signals^
-    ```
     """
 
     def eval(mut self, event: Event) -> List[Signal]:
@@ -112,6 +95,20 @@ def create_signals[
         if case .some(rating) = rate_fn(item.asset, price):
             var signal = Signal(item.asset, rating)
             signals.append(signal^)
+
+    return signals^
+
+
+
+def create_signals2[
+    rate_fn: def (Asset, Candle) -> Optional[Float]
+](event: Event, rating: rate_fn) -> List[Signal]:
+    var signals: List[Signal] = []
+    for item in event.market_data:
+        if item.item.isa[Candle]():
+            if case .some(rating) = rating(item.asset, item.item[Candle]):
+                var signal = Signal(item.asset, rating)
+                signals.append(signal^)
 
     return signals^
 

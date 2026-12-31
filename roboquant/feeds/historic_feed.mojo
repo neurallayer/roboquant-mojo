@@ -6,23 +6,21 @@ from std.collections import Set
 from std.memory import ArcPointer
 
 
-@fieldwise_init
 struct HistoricFeedCursor(FeedCursor):
-    var events: ArcPointer[List[Event]]
-    var idx: Int
+    var __events: ArcPointer[List[Event]]
+    var __idx: Int
 
     def __init__(out self, var events: ArcPointer[List[Event]]):
-        self.events = events
-        self.idx = -1
-
+        self.__events = events
+        self.__idx = -1
 
     def next[o: MutOrigin](ref[o] self) raises StopIteration -> ref[o] Event:
-        self.idx += 1
-        if self.idx < len(self.events[]):
+        self.__idx += 1
+        if self.__idx < len(self.__events[]):
             # The event lives in the shared list, not in `self`. The cast is sound
             # since `self` co-owns that list and so keeps it alive.
             return Pointer(
-                to=self.events[][self.idx]
+                to=self.__events[][self.__idx]
             ).unsafe_origin_cast[o]()[]
         raise StopIteration()
 

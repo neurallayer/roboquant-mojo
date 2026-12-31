@@ -14,12 +14,10 @@ from std.utils import Variant
 comptime logger = Logger()
 
 
-
 trait FeedCursor(Deinitable):
 
      def next[o: MutOrigin](ref[o] self) raises StopIteration -> ref[o] Event:
         ...
-
 
 
 trait Feed:

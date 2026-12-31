@@ -27,7 +27,7 @@ def run(
     once the event time exceeds the timeframe.
 
     Args:
-        feed: The historic feed that produces the events to replay.
+        feed: The feed that produces the events to replay.
         strategy: The strategy used to create signals for each event.
         trader: The trader that turns signals into orders.
         broker: The broker that syncs the account and places orders.
@@ -41,9 +41,9 @@ def run(
             if evt.time in timeframe:
                 var account = broker.sync(evt)
                 var signals = strategy.eval(evt)
-                var orders = trader.plan(signals, account, evt)
-                broker.submit(orders)
-                journal.record(account, evt, signals, orders)
+                var instructions = trader.plan(signals, account, evt)
+                broker.submit(instructions)
+                journal.record(account, evt, signals, instructions)
             else:
                 if evt.time > timeframe:
                     break

@@ -41,7 +41,7 @@ def _measure_run(feed: HistoricFeed, tf: Timeframe) raises:
 def test_run() raises:
     # 10-minute bars for 26 years
     var feed = random_walk(
-        start="2000-01-01", end="2026-01-01", step=Duration(hours=1), n_assets=500
+        start="2000-01-01", end="2026-01-01", step=Duration(minutes=60), n_assets=500
     )
 
     # Run over the entire feed timeframe

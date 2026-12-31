@@ -32,8 +32,8 @@ trait Broker:
     Brokers are not copyable, since they typically hold connections
     to a real brokers API end-points."""
 
-    def submit(mut self, orders: List[Instruction]) -> None:
-        """Submit zero or more orders at the broker."""
+    def submit(mut self, instructions: List[Instruction]) -> None:
+        """Submit zero or more instructions at the broker."""
         ...
 
     def sync(mut self, event: Event) -> Account:
@@ -70,9 +70,9 @@ struct SimBroker[T: CurrencyConverter](Broker):
         self.fee_pct = fee_pct
         self.converter = currency_converter^
 
-    def submit(mut self, orders: List[Instruction]) -> None:
-        for order in orders:
-            match order:
+    def submit(mut self, instructions: List[Instruction]) -> None:
+        for instr in instructions:
+            match instr:
                 case .New(o):
                     self.order_id += 1
                     var id = String(self.order_id)

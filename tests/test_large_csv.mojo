@@ -1,11 +1,5 @@
 from std.time import perf_counter
-from std.testing import (
-    assert_equal,
-    assert_true,
-    assert_not_equal,
-    assert_almost_equal,
-    TestSuite,
-)
+
 
 from roboquant import csv_feed, csv_feed_parallel, FlexTrader, SimBroker, Timeframe, run
 from roboquant.journal import EquityTracker
@@ -14,7 +8,7 @@ from std.math import round
 from std.os.path import expanduser, exists
 
 
-def test_csv_sequential() raises:  
+def csv_sequential() raises:  
     var dir = expanduser("~/data/daily/us/nasdaq stocks")
     if not exists(dir):
         print("skipping test, no data available")
@@ -32,7 +26,7 @@ def test_csv_sequential() raises:
     )
 
 
-def test_csv_parallel() raises:   
+def csv_parallel() raises:   
     var dir = expanduser("~/data/daily/us/nasdaq stocks")
     if not exists(dir):
         print("skipping test, no data available")
@@ -51,4 +45,5 @@ def test_csv_parallel() raises:
 
 
 def main() raises:
-    TestSuite.discover_tests[__functions_in_module()]().run()
+    csv_sequential()
+    csv_parallel()

@@ -239,8 +239,6 @@ struct Order(Equatable & Hashable & Copyable):
         return price <= limit if self.is_buy() else price >= limit
 
 
-
-
 @fieldwise_init
 struct Account(Writable, Copyable):
     """Represents a trading account with positions, orders, fills, buying power, and cash.

@@ -3,10 +3,10 @@ from decimo import Decimal128, ROUND_DOWN
 # Single place to define common types used in the roboquant framework.
 # This allows for easy changes to the underlying types if needed.
 
-# Prices and volumes are represented as Float.
+# Market data like Prices and volumes are represented as a Float.
 # For trading, this is sufficient since roboquant is not a ledger
-# and does not require the precision of Decimal128. 
-comptime Float = Float64
+# and does not require the precision of Decimal. 
+comptime Float = Float32
 
 @inline(.always)
 def float_from_size(size: Size) -> Float:

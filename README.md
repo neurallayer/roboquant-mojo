@@ -5,8 +5,7 @@ an event-driven backtesting and algo-trading engine.
 
 It is designed to be a **framework** rather than a **ready-to-trade system**: it provides the plumbing for an end-to-end backtest or walk-forward simulation, but you still need to implement your own strategy and broker adapters.
 
-Right now it is in an early, proof-of-concept stage (version `0.2.0`), with only a
-synthetic random-walk feed, a simple Stooq-format CSV feed and a simulated broker.
+Right now it is in an early, proof-of-concept stage (version `0.3.0`), with a synthetic random-walk feed, a Stooq-format CSV feed (sequential + parallel), a simulated broker, and a currency converter with ECB exchange rate support.
 The goal is to have a fully functional end-to-end flow that can be extended with real data and brokers.
 
 The engine replays a stream of price events through a small number of
@@ -27,7 +26,7 @@ flowchart LR
 
 - [roboquant\_mojo](#roboquant_mojo)
   - [Contents](#contents)
-  - [Install \& run](#install--run)
+  - [Install & run](#install--run)
     - [Pixi tasks](#pixi-tasks)
   - [Quick start](#quick-start)
   - [Architecture](#architecture)
@@ -47,9 +46,9 @@ pixi run test
 ```
 
 Requirements: [pixi](https://pixi.sh), on `osx-arm64` or `linux-64`. The
-environment provides Mojo `>=1.2.0`, the `decimo` (`Decimal128`) and `max`
-packages, Python 3.14, and `matplotlib`/`numpy` for plotting. Platforms,
-dependencies and tasks are declared in `pixi.toml`.
+environment provides Mojo `>=1.3.0`, `decimo` `>=0.17.0` (for `Decimal128` sizes),
+`max` `>=26.7.0`, Python 3.14, and `matplotlib`/`numpy` for plotting.
+Platforms, dependencies and tasks are declared in `pixi.toml`.
 
 The modules inside `roboquant/` use relative imports (`from .feed import ...`)
 and are imported as a package (`from roboquant.feed import ...`). The pixi
@@ -62,28 +61,25 @@ and then run with `-I lib` on the module path.
 | Task                   | What it does                                                                                          |
 | ---------------------- | ----------------------------------------------------------------------------------------------------- |
 | `pixi run precompile`  | Precompile `roboquant/` to `lib/roboquant.mojoc`.                                                     |
-| `pixi run test`        | `tests/run_tests.sh`: run every `tests/test_*.mojo` / `tests/*_test.mojo` file (precompiles first).   |
-| `pixi run demo`        | `tests/demo_chart.mojo`: random-walk backtest + matplotlib charts (precompiles first).                |
-| `pixi run perf`        | `tests/test_run.mojo`: ~26 years of 10-minute bars; full-history + walk-forward `split(4)` runs with `measured_run` timings (precompiles first). |
-| `pixi run perf2`       | `tests/test_csv.mojo`: CSV loading benchmark; skips if no local Stooq data is present (precompiles first). |
-| `pixi run profile`     | Same as `perf`, but compiled with debug info for profiling.                                           |
+| `pixi run test`        | Run all unit tests via `tests/test_all.mojo` (precompiles first).                                     |
+| `pixi run basic`       | `examples/basic_run.mojo`: simple end-to-end backtest with random-walk feed (precompiles first).       |
+| `pixi run chart`       | `examples/demo_chart.mojo`: random-walk backtest + matplotlib charts (precompiles first).              |
+| `pixi run perf`        | `tests/test_perf.mojo`: ~26 years of hourly bars with 500 assets; full-history + walk-forward runs.    |
+| `pixi run csv`         | `tests/test_csv.mojo`: CSV loading benchmark (sequential + parallel); skips if no local data.         |
+| `pixi run parallel`    | Same as `perf`.                                                                                       |
+| `pixi run profile`     | Profile build of `tests/test_run.mojo` with debug info.                                               |
 
-The `demo` task opens matplotlib windows; `perf` prints per-run equity and
-per-stage timings (`broker.sync`, `strategy.eval`,
-`trader.plan`, `broker.place_orders`, `journal.record`).
+The `chart` task opens matplotlib windows; `perf` prints per-run equity and
+timings.
 
 ## Quick start
 
 A minimal end-to-end backtest wires the stock implementations together:
 
 ```mojo
-from roboquant.feed import random_walk
+from roboquant import random_walk, FlexTrader, SimBroker, Duration, run
 from roboquant.strategy import EMACrossOver
-from roboquant.trader import FlexTrader
-from roboquant.broker import SimBroker
 from roboquant.journal import EquityTracker
-from roboquant.time import Duration
-from roboquant.run import run
 
 def main() raises:
     # Create a random-walk feed with daily bars from 2020-01-01 to 2026-01-01
@@ -121,16 +117,18 @@ The design is built around traits, one per responsibility:
 | `Trader`            | `roboquant/trader.mojo`   | Turn `Signal`s + `Account` into a list of `Instruction`s   |
 | `Broker`            | `roboquant/broker.mojo`   | Execute orders and report the updated `Account`            |
 | `Journal`           | `roboquant/journal.mojo`  | Observe (and optionally persist) what happened             |
+| `Feed` / `FeedCursor` | `roboquant/feed.mojo`   | Produce a stream of `Event`s                               |
 | `CurrencyConverter` | `roboquant/money.mojo`    | Convert `Amount`s / `Wallet`s between currencies over time |
 
 `PricingStrategy` and `CandleStrategy` are convenience sub-traits of
-`Strategy`. Not traits: `PriceItem` is a `Variant[Candle, Quote, TradePrice]`
-wrapper, and `HistoricFeed` is the concrete feed type. There is no separate
-`Feed` trait; `run()` takes a `HistoricFeed`.
+`Strategy`. `HistoricFeed` is the concrete feed type (in `roboquant/feeds/`).
+`PriceItem` is a `Variant[Candle, Quote, Trade]` wrapper.
+`Instruction` is a `union` of `New(OrderInstruction)`, `Cancel(CancelInstruction)`
+and `Modify(ModifyInstruction)`.
 
 `run()` (`roboquant/run.mojo`) is the only place that knows about all of them,
-keeping the components independent and easy to swap. `measured_run()` is the
-same loop with per-stage timing.
+keeping the components independent and easy to swap. It takes a `HistoricFeed`,
+obtains a cursor via `feed.play(timeframe)`, and iterates events.
 
 ## Data flow
 
@@ -151,7 +149,7 @@ sequenceDiagram
     S-->>R: List[Signal]
     R->>T: plan(signals, account, evt)
     T-->>R: List[Instruction]
-    R->>B: place_orders(orders)
+    R->>B: submit(orders)
     R->>J: record(account, evt, signals, orders)
 ```
 
@@ -159,27 +157,18 @@ Notes:
 
 - The broker is synced **before** the strategy runs, so the strategy and trader
   always see the freshest account state.
-- Orders are placed but filled on the **next** `sync()` call, which mirrors how
+- Orders are submitted but filled on the **next** `sync()` call, which mirrors how
   real brokers behave. The `account` passed to `journal.record(...)` is the
-  snapshot returned by `sync()` *before* this step's orders are placed; the
+  snapshot returned by `sync()` *before* this step's orders are submitted; the
   orders are passed separately.
 - If a `Timeframe` is supplied, events before it are skipped, events outside it
-  are not processed, and iteration stops once `evt.time > timeframe`, i.e.
-  `evt.time >= timeframe.end` for a half-open timeframe or
-  `evt.time > timeframe.end` when `inclusive` (containment honors
-  `timeframe.inclusive`).
-
-
+  are not processed, and iteration stops once `evt.time > timeframe`.
 
 ## Testing
 
-There **is** a test runner. `pixi run test` precompiles the package and runs
-`tests/run_tests.sh`, which executes every `tests/test_*.mojo` /
-`tests/*_test.mojo` file as a separate `mojo` program, reporting per-file
-pass/fail. 
-
 Tests use `std.testing.TestSuite` with `assert_*` and
-`TestSuite.discover_tests[__functions_in_module()]().run()`.
+`TestSuite.discover_tests[...]().run()`. The main runner is `tests/test_all.mojo`
+which discovers all unit tests in `tests/unit/`.
 
 ```bash
 pixi run test

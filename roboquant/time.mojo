@@ -520,9 +520,6 @@ struct Duration(Copyable, Writable, Equatable, Hashable, RegisterPassable):
     def __floordiv__(self, other: Duration) -> Int:
         return Int(self.nanoseconds // other.nanoseconds)
 
-    def days(self) -> Float64:
-        return Float64(self.nanoseconds) / 86_400_000_000_000.0
-
     def write_to(self, mut writer: Some[Writer]):
         var ns = self.nanoseconds
         if ns >= 86_400_000_000_000:

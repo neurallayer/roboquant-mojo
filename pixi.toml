@@ -12,7 +12,7 @@ chart = { cmd = "pixi run mojo -I lib examples/demo_chart.mojo", depends-on = ["
 basic = { cmd = "pixi run mojo -I lib examples/basic_run.mojo", depends-on = ["precompile"]}
 
 perf = { cmd = "pixi run mojo -I lib tests/test_perf.mojo", depends-on = ["precompile"]}
-csv = { cmd = "pixi run mojo -I lib tests/test_csv.mojo", depends-on = ["precompile"]}
+csv = { cmd = "pixi run mojo -I lib tests/test_large_csv.mojo", depends-on = ["precompile"]}
 parallel = { cmd = "pixi run mojo -I lib tests/test_perf.mojo", depends-on = ["precompile"]}
 
 test = { cmd = "pixi run mojo -I lib tests/test_all.mojo", depends-on = ["precompile"]}

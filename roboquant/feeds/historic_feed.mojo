@@ -8,10 +8,12 @@ from std.memory import ArcPointer
 
 struct HistoricFeedCursor(FeedCursor):
     var __events: ArcPointer[List[Event]]
+    var __tf: Optional[Timeframe]
     var __idx: Int
 
-    def __init__(out self, var events: ArcPointer[List[Event]]):
+    def __init__(out self, var events: ArcPointer[List[Event]], var timeframe: Optional[Timeframe]):
         self.__events = events
+        self.__tf = timeframe
         self.__idx = -1
 
     def next[o: MutOrigin](ref[o] self) raises StopIteration -> ref[o] Event:
@@ -37,7 +39,7 @@ struct HistoricFeed(Feed):
 
     
     def play(self, timeframe: Optional[Timeframe] = None) -> Self.Cursor:
-        return HistoricFeedCursor(self.events)
+        return HistoricFeedCursor(self.events, timeframe)
 
 
     def assets(self) -> Set[Asset]:
@@ -65,7 +67,7 @@ struct HistoricFeed(Feed):
             sum_items += len(evt.market_data)
         return sum_items
 
-    def to_timeseries(self, asset: Asset, timeframe: Optional[Timeframe]) -> TimeSeries:
+    def to_timeseries(self, asset: Asset, timeframe: Optional[Timeframe] = None) -> TimeSeries:
         """Convert the feed to a TimeSeries for the specified asset.
 
         Args:
@@ -82,9 +84,10 @@ struct HistoricFeed(Feed):
         try:
             while True:
                 ref evt = cursor.next()
-                if case .some(price) = evt.get_price(asset):
-                    tl.append(evt.time)
-                    prices.append(price)
+                if timeframe and (evt.time in timeframe.value()):
+                    if case .some(price) = evt.get_price(asset):
+                        tl.append(evt.time)
+                        prices.append(price)
         except:
             pass
       

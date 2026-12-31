@@ -1,8 +1,6 @@
 from roboquant import random_walk, FlexTrader, SimBroker, Duration, run
 from roboquant.strategy import EMACrossOver
 from roboquant.journal import EquityTracker, Printer
-from roboquant.time import Duration
-from roboquant.run import run
 
 def main() raises:
     # Create a random-walk feed with daily bars from 2020-01-01 to 2026-01-01

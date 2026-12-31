@@ -27,7 +27,7 @@ struct HistoricFeedCursor(FeedCursor):
         raise StopIteration()
 
 
-struct HistoricFeed:
+struct HistoricFeed(Feed):
     """Feed that contains historic market data."""
 
     comptime Cursor: FeedCursor = HistoricFeedCursor
@@ -67,11 +67,12 @@ struct HistoricFeed:
             sum_items += len(evt.market_data)
         return sum_items
 
-    def to_timeseries(self, asset: Asset) -> TimeSeries:
+    def to_timeseries(self, asset: Asset, timeframe: Optional[Timeframe]) -> TimeSeries:
         """Convert the feed to a TimeSeries for the specified asset.
 
         Args:
             asset: The asset for which to create the TimeSeries.
+            timeframe: Optional timeframe.
 
         Returns:
             A TimeSeries containing the price data for the specified asset.
@@ -79,9 +80,15 @@ struct HistoricFeed:
         var l = len(self.events[])
         var tl = List[Timestamp](capacity=l)
         var prices = List[Float](capacity=l)
-        #for evt in self.play():
-        #    if case .some(price) = evt.get_price(asset):
-        #        tl.append(evt.time)
-        #        prices.append(price)
+        var cursor = self.play(timeframe)
+        try:
+            while True:
+                ref evt = cursor.next()
+                if case .some(price) = evt.get_price(asset):
+                    tl.append(evt.time)
+                    prices.append(price)
+        except:
+            pass
+      
         return TimeSeries.univariate(asset.symbol().to_string(), tl^, prices^)
 

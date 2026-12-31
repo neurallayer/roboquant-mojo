@@ -15,7 +15,7 @@ comptime logger = Logger()
 
 
 
-trait FeedCursor:
+trait FeedCursor(Deinitable):
 
      def next[o: MutOrigin](ref[o] self) raises StopIteration -> ref[o] Event:
         ...

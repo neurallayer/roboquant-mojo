@@ -1,4 +1,5 @@
 from roboquant.feeds.historic_feed import HistoricFeed
+from .feed import Feed
 from .broker import Broker
 from .trader import Trader
 from .time import Timeframe
@@ -7,9 +8,8 @@ from .strategy import Strategy, Event
 from .journal import Journal
 
 
-
 def run(
-        feed: HistoricFeed,
+        feed: Some[Feed],
         mut strategy: Some[Strategy],
         mut trader: Some[Trader],
         mut broker: Some[Broker],
@@ -47,5 +47,5 @@ def run(
             else:
                 if evt.time > timeframe:
                     break
-    except:
+    except StopIteration:
         pass

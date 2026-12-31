@@ -26,7 +26,7 @@ flowchart LR
 
 - [roboquant\_mojo](#roboquant_mojo)
   - [Contents](#contents)
-  - [Install & run](#install--run)
+  - [Install \& run](#install--run)
     - [Pixi tasks](#pixi-tasks)
   - [Quick start](#quick-start)
   - [Architecture](#architecture)
@@ -149,8 +149,8 @@ sequenceDiagram
     S-->>R: List[Signal]
     R->>T: plan(signals, account, evt)
     T-->>R: List[Instruction]
-    R->>B: submit(orders)
-    R->>J: record(account, evt, signals, orders)
+    R->>B: submit(instructions)
+    R->>J: record(account, evt, signals, instructions)
 ```
 
 Notes:

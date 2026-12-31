@@ -24,7 +24,7 @@ trait Journal:
 struct NoJournal(Journal):
     """Journal that doesn't record anything."""
 
-    def record(mut self, account: Account, event: Event, signals: List[Signal], orders: List[Instruction]) -> None:
+    def record(mut self, account: Account, event: Event, signals: List[Signal], instructions: List[Instruction]) -> None:
         pass
 
 
@@ -78,7 +78,7 @@ struct EquityTracker[T: CurrencyConverter](Journal, Writable):
             return 0.0
         return (self.equity[len(self.equity) - 1] / self.equity[0]) - 1.0
         
-    def record(mut self, account: Account, event: Event, signals: List[Signal], orders: List[Instruction]) -> None:
+    def record(mut self, account: Account, event: Event, signals: List[Signal], instructions: List[Instruction]) -> None:
         try:
             var amt = account.equity().convert_to(account.base_currency(), event.time, self.converter)
             self.equity.append(amt.value)
@@ -98,7 +98,7 @@ struct Printer(Journal, Writable, Defaultable):
     var fills: Int
     var items: Int
     var signals: Int
-    var orders: Int
+    var instructions: Int
     var events: Int
     var account: Optional[Account]
 
@@ -106,16 +106,16 @@ struct Printer(Journal, Writable, Defaultable):
         self.fills = 0
         self.items = 0
         self.signals = 0
-        self.orders = 0
+        self.instructions = 0
         self.events = 0
         self.account = None
 
-    def record(mut self, account: Account, event: Event, signals: List[Signal], orders: List[Instruction]) -> None:
+    def record(mut self, account: Account, event: Event, signals: List[Signal], instructions: List[Instruction]) -> None:
         self.events += 1
         self.fills += len(account.executions)
         self.items += len(event.market_data)
         self.signals += len(signals)
-        self.orders += len(orders)
+        self.instructions += len(instructions)
         self.account = account.copy()
 
 
@@ -128,7 +128,7 @@ struct TradeTracker(Journal, Writable):
     def __init__(out self):
         self.fills = List[Execution](capacity=128)
 
-    def record(mut self, account: Account, event: Event, signals: List[Signal], orders: List[Instruction]) -> None:
+    def record(mut self, account: Account, event: Event, signals: List[Signal], instructions: List[Instruction]) -> None:
         self.fills.extend(account.executions.copy())
 
     def pnl(self) -> Wallet:

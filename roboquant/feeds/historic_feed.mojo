@@ -7,6 +7,7 @@ from std.memory import ArcPointer
 
 
 struct HistoricFeedCursor(FeedCursor):
+    """Cursor for iterating over the events in a HistoricFeed."""
     var __events: ArcPointer[List[Event]]
     var __tf: Optional[Timeframe]
     var __idx: Int
@@ -28,7 +29,7 @@ struct HistoricFeedCursor(FeedCursor):
 
 
 struct HistoricFeed(Feed):
-    """Feed that contains historic market data."""
+    """Feed that contains historic market data in memory, used for back-testing."""
 
     comptime Cursor: FeedCursor = HistoricFeedCursor
 
@@ -84,7 +85,7 @@ struct HistoricFeed(Feed):
         try:
             while True:
                 ref evt = cursor.next()
-                if timeframe and (evt.time in timeframe.value()):
+                if not timeframe or (evt.time in timeframe.value()):
                     if case .some(price) = evt.get_price(asset):
                         tl.append(evt.time)
                         prices.append(price)

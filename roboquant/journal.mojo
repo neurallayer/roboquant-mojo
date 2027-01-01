@@ -119,6 +119,35 @@ struct Printer(Journal, Writable, Defaultable):
         self.account = account.copy()
 
 
+struct ProgressJournal(Journal, Writable, Defaultable):
+    """Tracks the progress of a run by printing the progress to the console."""
+
+    var signals: Int
+    var events: Int
+    var prices: Int
+    var instructions: Int
+    var start_time: Optional[Timestamp]
+    var last_time: Optional[Timestamp]
+
+    def __init__(out self):
+        self.signals = 0
+        self.events = 0
+        self.prices = 0
+        self.instructions = 0
+        self.start_time = None
+        self.last_time = None
+
+    
+    def record(mut self, account: Account, event: Event, signals: List[Signal], instructions: List[Instruction]) -> None:
+        self.events += 1
+        self.signals += len(signals)
+        self.prices += len(event.market_data)
+        self.instructions += len(instructions)
+        if self.start_time is None:
+            self.start_time = event.time
+        self.last_time = event.time
+  
+
 @fieldwise_init
 struct TradeTracker(Journal, Writable):
     """Tracks all the executions that are executed during a run."""

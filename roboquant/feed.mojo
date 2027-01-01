@@ -31,6 +31,16 @@ trait Feed:
 struct Candle(Copyable, RegisterPassable):
     """A Candle represents the price movement of an asset over a specific period.
     It contains the open, high, low, close, and volume values for that period.
+
+    Args
+        open: The opening price of the asset.
+        high: The highest price of the asset during the period.
+        low: The lowest price of the asset during the period.
+        close: The closing price of the asset.
+        volume: The volume of the asset traded during the period.
+    Returns:
+        A Candle object.
+    
     """
 
     var open: Float
@@ -47,7 +57,8 @@ struct Candle(Copyable, RegisterPassable):
         close: StringSpan,
         volume: StringSpan,
     ) raises:
-        """Create a Candle from string values (e.g. parsed from a CSV file)."""
+        """Create a Candle from string values (e.g. parsed from a CSV file).
+        """
         self.open = float_from_string(open)
         self.high = float_from_string(high)
         self.low = float_from_string(low)
@@ -58,6 +69,7 @@ struct Candle(Copyable, RegisterPassable):
         return [self.open, self.high, self.low, self.close, self.volume]
 
     def get_price(self, type: String = "DEFAULT") -> Float:
+        """Get the price of the item based on the type."""
         match type:
             case "OPEN":
                 return self.open
@@ -74,7 +86,8 @@ struct Candle(Copyable, RegisterPassable):
 
 @fieldwise_init
 struct Trade(Copyable, RegisterPassable):
-    """A Trade represents the price and volume of a single trade."""
+    """A Trade represents the price and volume of a single trade.
+    """
 
     var price: Float
     var volume: Float

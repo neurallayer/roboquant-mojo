@@ -1,11 +1,5 @@
 from std.time import perf_counter
-from std.testing import (
-    assert_equal,
-    assert_true,
-    assert_not_equal,
-    assert_almost_equal,
-    TestSuite,
-)
+
 
 from roboquant.feeds.random_walk import random_walk
 from roboquant.feeds.historic_feed import HistoricFeed
@@ -15,11 +9,13 @@ from roboquant.journal import EquityTracker
 from roboquant.time import Timeframe, Duration
 from roboquant.strategy import EMACrossOver
 from roboquant import run
+from max.algorithm import parallelize
+
 
 from std.math import round
 
 
-def _measure_run(feed: HistoricFeed, tf: Timeframe) raises:
+def _step(feed: HistoricFeed, tf: Timeframe):
     var strategy = EMACrossOver()
     var trader = FlexTrader()
     var broker = SimBroker()
@@ -44,13 +40,23 @@ def test_run() raises:
         start="2000-01-01", end="2026-01-01", step=Duration(minutes=60), n_assets=500
     )
 
-    # Run over the entire feed timeframe
-    _measure_run(feed, feed.timeframe())
+    var tfs = feed.timeframe().split(6)
 
-    # Simulate a walk forward
-    for tf in feed.timeframe().split(4):
-        _measure_run(feed, tf)
+    # Simulate a sequential walk forward
+    var start = perf_counter()
+    for tf in tfs:
+        _step(feed, tf)
+    print("Total time sequential:", round(perf_counter() - start, 4), "seconds")
 
+    # Simulate a parallel walk forward
+    def __background(idx: Int) {tfs, feed}:
+        var tf = tfs[idx]
+        _step(feed, tf)
+
+    var workers = len(tfs)
+    start = perf_counter()
+    parallelize(__background, len(tfs), workers)
+    print("Total time parallel:", round(perf_counter() - start, 4), "seconds")
 
 def main() raises:
-    TestSuite.discover_tests[__functions_in_module()]().run()
+    test_run()

@@ -143,8 +143,10 @@ sequenceDiagram
     participant T as Trader
     participant J as Journal
 
-    R->>F: next Event
-    R->>B: sync(evt) → Account
+    R->>F: next
+    F-->>R: Event
+    R->>B: sync(evt)
+    B-->>R: Account
     R->>S: eval(evt)
     S-->>R: List[Signal]
     R->>T: plan(signals, account, evt)
@@ -155,9 +157,9 @@ sequenceDiagram
 
 Notes:
 
-- The broker is synced **before** the strategy runs, so the strategy and trader
-  always see the freshest account state.
-- Orders are submitted but filled on the **next** `sync()` call, which mirrors how
+- The broker is synced **before** the strategy runs, so the trader
+  always sees the freshest account state.
+- instructions are submitted but filled on the **next** `sync()` call, which mirrors how
   real brokers behave. The `account` passed to `journal.record(...)` is the
   snapshot returned by `sync()` *before* this step's orders are submitted; the
   orders are passed separately.

@@ -19,12 +19,14 @@ struct HistoricFeedCursor(FeedCursor):
 
     def next[o: MutOrigin](ref[o] self) raises StopIteration -> ref[o] Event:
         self.__idx += 1
-        if self.__idx < len(self.__events[]):
-            # The event lives in the shared list, not in `self`. The cast is sound
-            # since `self` co-owns that list and so keeps it alive.
-            return Pointer(
-                to=self.__events[][self.__idx]
-            ).unsafe_origin_cast[o]()[]
+        while self.__idx < len(self.__events[]):
+            ref evt = self.__events[][self.__idx]
+            self.__idx += 1
+            if not self.__tf or evt.time in self.__tf.value(): 
+                return Pointer(to=evt).unsafe_origin_cast[o]()[]
+            elif evt.time > self.__tf.value():
+                break
+      
         raise StopIteration()
 
 

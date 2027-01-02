@@ -44,8 +44,7 @@ def run(
                 var instructions = trader.plan(signals, account, evt)
                 broker.submit(instructions)
                 journal.record(account, evt, signals, instructions)
-            else:
-                if evt.time > timeframe:
-                    break
+            elif evt.time > timeframe:
+                break
     except StopIteration:
         pass

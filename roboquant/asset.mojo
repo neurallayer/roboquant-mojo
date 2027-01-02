@@ -41,13 +41,12 @@ struct __AssetData:
     The Asset struct also includes information about the currency in which the asset is denominated,
     the type of asset (e.g., stock, option, forex, crypto), and the contract size for trading purposes.
 
-    Attributes:
-        symbol (String): The unique symbol or ticker of the asset.
-        currency (Currency): The currency in which the asset is denominated.
-        type (AssetType): The type of the asset (e.g., stock, option, forex, crypto).
-        contract_size (Size): The contract size for trading the asset.
+    Fields:
+        symbol: The unique symbol or ticker of the asset.
+        currency: The currency in which the asset is denominated.
+        type: The type of the asset (e.g., stock, option, forex, crypto).
+        contract_size: The contract size for trading the asset.
     """
-
     var symbol: Symbol
     var currency: Currency
     var type: AssetType

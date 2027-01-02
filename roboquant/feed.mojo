@@ -23,7 +23,7 @@ trait FeedCursor(Deinitable):
 trait Feed:
     comptime Cursor: FeedCursor
 
-    def play(self, timeframe: Optional[Timeframe] = None) -> Self.Cursor:
+    def play(self, timeframe: Timeframe) -> Self.Cursor:
         ...
 
 

@@ -151,12 +151,14 @@ struct TimeSeries(Copyable, Writable):
     def univariate(name: String, var timeline: Timeline, var data: List[Float]) -> Self:
         """
         Create a univariate TimeSeries, so only a single variable.
+
         Args:
-            name (String): The name of the variable.
-            timeline (Timeline): A list of timestamps representing the time points of the series.
-            data (List[Float]): A list of Float values corresponding to each timestamp in the series.
+            name: The name of the variable.
+            timeline: A list of timestamps representing the time points of the series.
+            data: A list of Float values corresponding to each timestamp in the series.
+
         Returns:
-            TimeSeries: A univariate TimeSeries instance.
+            A univariate TimeSeries instance.
         """
         var values_dict: Dict[String, List[Float]] = {name: data^}
         return Self(timeline^, values_dict^)  

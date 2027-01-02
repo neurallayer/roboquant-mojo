@@ -407,7 +407,8 @@ struct Wallet(Copyable, Defaultable, Sized, Writable):
         if len(self) == 1:
             try: 
                 return Amount(currency, self.__balances[currency])
-            except: pass
+            except KeyDictError: 
+                pass
   
         # Multi-currency path
         var sum = Float(0)
@@ -423,8 +424,8 @@ struct Wallet(Copyable, Defaultable, Sized, Writable):
         return [Amount(item.key, item.value) for item in self.__balances.items()]
 
     def write_to(self, mut writer: Some[Writer]):
-        for item in self.__balances.items():
-            writer.write(Amount(item.key, item.value), " ")
+        for amount in self.amounts():
+            writer.write(amount, " ")
 
     @inline(.always)
     def __getitem__(self, currency: Currency) -> Amount:

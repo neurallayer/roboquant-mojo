@@ -223,7 +223,7 @@ struct EMACrossOver(PricingStrategy):
                 if old != new:
                     return self.BUY if new else self.SELL
 
-        except:
+        except DictKeyError:
             self.history[asset] = __EMACalc(
                 fast=self.fast, slow=self.slow, price=price
             )

@@ -24,7 +24,6 @@ from std.os import abort
 
 comptime logger = Logger()
 
-
 trait Broker:
     """Broker if responsible for placing orders at the real broker and communicating
     back the latest state through the account object.

@@ -16,8 +16,8 @@ struct Symbol(ImplicitlyCopyable, Writable, Equatable, Hashable):
     The Symbol struct represents a unique identifier for a financial instrument.
     It is a wrapper around a string value that provides a convenient way to work with symbols.
     
-    Attributes:
-        value (String): The string value of the symbol.
+    Attrs:
+        value: The string value of the symbol.
     """
 
     var value: String

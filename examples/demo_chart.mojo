@@ -35,4 +35,4 @@ def main() raises:
     run(feed, strategy, trader, broker, journal)
     print("Performance:", round(journal.get_performance() * 100.0, 2), "%")
     var ts2 = journal.to_timeseries()
-    ts2.plot("equity")
+    ts2.plot()

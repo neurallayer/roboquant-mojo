@@ -80,14 +80,19 @@ struct Timeframe(ImplicitlyCopyable, Writable, TrivialRegisterPassable):
         Returns:
             A list of smaller Timeframes.
         """
+        guard duration else:
+            return []
+
         var result: List[Timeframe] = List[Timeframe]()
         var start = self.start
         var end = start + duration
-        while end < self.end:
+        while end in self:
             result.append(Timeframe(start, end, False))
             start = end
             end = start + duration
-        result.append(Timeframe(start, self.end, self.inclusive))
+
+        if start in self:    
+            result.append(Timeframe(start, self.end, self.inclusive))
         return result^
 
     def split(self, n: UInt) -> List[Timeframe]:
@@ -183,12 +188,15 @@ struct TimeSeries(Copyable, Writable):
         """
         Plot one or more metrics in a single chart (Axis).
         It requires the matplotlib library and numpy to be installed in the environment.
-        """
 
+        Args:
+            metrics: The names of the metrics to plot. If no metrics are provided, all metrics in the TimeSeries will be plotted.
+        """
+        var metrics_list = [m for m in metrics] if len(metrics) else List(self.data.keys()) 
         var plt = Python.import_module("matplotlib.pyplot")
         var fig_ax = plt.subplots()
         var ax = fig_ax[1]
-        for metric in metrics:
+        for metric in metrics_list:
             self.plot(metric, ax)
         ax.legend()
         plt.show()
@@ -210,7 +218,6 @@ struct TimeSeries(Copyable, Writable):
     def plot(self, ax: PythonObject) raises -> None:
         """
         Plot the TimeSeries data using a plotting library.
-        This method visualizes the time series data for analysis and interpretation.
         """
         var floats = [ts.to_unix_timestamp() for ts in self.timeline]
         var times_np = copy_to_numpy_array(floats).astype('datetime64[s]')
@@ -437,6 +444,8 @@ struct Timestamp(ImplicitlyCopyable, Comparable, TrivialRegisterPassable, Equata
     def __iadd__(mut self, other: Duration):
         self.nanoseconds += Int(other.nanoseconds)
 
+    def __isub__(mut self, other: Duration):
+        self.nanoseconds -= Int(other.nanoseconds)
 
     def same_day(self,other: Timestamp, offset:Duration = Duration()) -> Bool:
         """Check if two timestamps are on the same day given the offset."""
@@ -521,6 +530,9 @@ struct Duration(Copyable, Writable, Equatable, Hashable, RegisterPassable):
 
     def __floordiv__(self, other: Duration) -> Int:
         return Int(self.nanoseconds // other.nanoseconds)
+
+    def __bool__(self) -> Bool:
+        return self.nanoseconds > 0
 
     def write_to(self, mut writer: Some[Writer]):
         var ns = self.nanoseconds

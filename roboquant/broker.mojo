@@ -109,7 +109,6 @@ struct SimBroker[T: CurrencyConverter](Broker):
             case TIF.DAY:
                 return not time.same_day(ticket.time.value(), self.tz_offset)
 
-
     def __close_position(mut self, pos: Position):
         try:
             var _ = self.positions.pop(pos.asset)

@@ -25,7 +25,7 @@ def random_walk(
     n_assets: Int = 10,
     type: String = "candle",
     currency: Currency = Currency.USD,
-) raises -> HistoricFeed:
+) -> HistoricFeed:
     """
     A Random-Walk generates a sequence of `Events` with `Candle` or `Fill` price data.
     It simulates a random walk in asset prices over a specified time range and step interval.

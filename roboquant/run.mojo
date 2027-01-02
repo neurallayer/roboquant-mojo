@@ -37,14 +37,14 @@ def run(
     var cursor = feed.play(timeframe)
     try:
         while True:
-            ref evt = cursor.next()
-            if evt.time in timeframe:
-                var account = broker.sync(evt)
-                var signals = strategy.eval(evt)
-                var instructions = trader.plan(signals, account, evt)
+            ref event = cursor.next()
+            if event.time in timeframe:
+                var account = broker.sync(event)
+                var signals = strategy.eval(event)
+                var instructions = trader.plan(signals, account, event)
                 broker.submit(instructions)
-                journal.record(account, evt, signals, instructions)
-            elif evt.time > timeframe:
+                journal.record(account, event, signals, instructions)
+            elif event.time > timeframe:
                 break
     except StopIteration:
         pass

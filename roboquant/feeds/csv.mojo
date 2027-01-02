@@ -39,7 +39,8 @@ def csv_feed(
 ) raises -> HistoricFeed:
     """Parse the CSV files in a directory and return a HistoricFeed.
 
-    The CSV files are expected to be in the Stooq format. The filename is used as the symbol.
+    The CSV files are expected to be in the Stooq format. The filename is used
+    detemine the symbol name of the stock.
     The extension is used to filter the files. The currency is used for the assets.
     """
 
@@ -47,7 +48,7 @@ def csv_feed(
     var all_entries = _find_files_recursive(dir_path, extension)
 
     for entry in all_entries:
-        var prices = __parse_stooq_file(entry.__fspath__())
+        var prices = __parse_stooq_file(entry.__fspath__(), currency)
         for time, item in prices:
             if time in data:
                 data[time].append(item.copy())
@@ -77,9 +78,9 @@ def csv_feed_parallel(
     var all_result = List[CSVResult](capacity=len(all_entries))
     var lock = BlockingSpinLock()
 
-    def __parse(idx: Int) {all_entries, mut all_result, mut lock}:
+    def __parse(idx: Int) {all_entries, currency, mut all_result, mut lock}:
         var path = all_entries[idx]
-        var result = __parse_stooq_file(path)
+        var result = __parse_stooq_file(path, currency)
 
         with BlockingScopedLock(lock):
             all_result.append(CSVResult(result^))
@@ -100,14 +101,14 @@ def csv_feed_parallel(
     return HistoricFeed(events^)
 
 
-def __parse_stooq_file(path: Path) -> List[Tuple[Timestamp, PriceItem]]:
+def __parse_stooq_file(path: Path, currency: Currency) -> List[Tuple[Timestamp, PriceItem]]:
     """Parse a Stooq CSV file and return a list of (Timestamp, PriceItem) tuples.
     You can download the daily US stock files from https://stooq.com/db/h/.
     """
     var filename = path.path
     var result = List[Tuple[Timestamp, PriceItem]]()
     var symbol = filename.split(".")[0].upper()
-    var asset = Asset.Stock(symbol, Currency.USD)
+    var asset = Asset.Stock(symbol, currency)
     try:
         var file = open(filename, "r")
         var lines = file.read().split("\n")[1:]

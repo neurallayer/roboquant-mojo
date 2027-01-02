@@ -247,10 +247,11 @@ struct Account(Writable, Copyable):
         last_update: The timestamp of the last update to the account.
         positions: A list of open positions in the account. Support for both hedging and non-hedging accounts
         is provided, allowing for multiple positions in the same asset.
-        orders: A list of open orders in the account.
+        orders: A list of open orders in the account. Only orders that are not yet completely filled and not yet 
+            have expired, are included in this list.
         buying_power: The available buying power in the account.
         cash: The cash balance in the account.
-        executions: A list of executions during the last step.
+        executions: A list of (partial) order executions during the last step.
     """
 
     var last_update: Timestamp

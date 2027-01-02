@@ -11,13 +11,12 @@ comptime Info = Dict[String, String]
 
 enum TIF(ImplicitlyCopyable, Writable, Equatable):
     """
-    Until Mojo supports enums, this struct is used to represent the Time In Force (TIF) of an order.
+    This struct is used to represent the Time In Force (TIF) of an order.
     TIF specifies how long an order remains active before it is executed or expires.
-    @TODO replace with an enum once Mojo supports enums.
 
     Attributes:
-        DAY (TIF): The order is valid for the current trading day and will expire at the end of the day if not executed.
-        GTC (TIF): The order remains active until it is explicitly cancelled by the trader, regardless of the trading day.
+        DAY: The order is valid for the current trading day and will expire at the end of the day if not executed.
+        GTC: The order remains active until it is explicitly cancelled by the trader, regardless of the trading day.
     """
 
     case DAY

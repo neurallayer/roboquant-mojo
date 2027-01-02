@@ -418,7 +418,6 @@ struct Wallet(Copyable, Defaultable, Sized, Writable):
             )
         return Amount(currency, sum)
 
-
     def amounts(self) -> List[Amount]:
         """Return a list of all amounts in the wallet."""
         return [Amount(item.key, item.value) for item in self.__balances.items()]
